@@ -13,9 +13,8 @@ export default function Home() {
               A Space for Thoughts
             </h1>
             <p className="text-lg text-muted-foreground">
-              Welcome to my personal corner of the internet. This site is a minimalist experiment in self-expression,
-              inspired by the clean, content-focused design of platforms like Paul Graham&apos;s essays. It&apos;s a place for
-              me to publish articles, share updates, and connect with like-minded individuals.
+              Welcome to my personal corner of the internet. This site is a minimalist experiment in self-expression.
+              It&apos;s a place for me to publish articles and share updates.
             </p>
             <p className="text-lg text-muted-foreground">
               I am a software engineer with a passion for clean code, user-centric design, and the potential of
