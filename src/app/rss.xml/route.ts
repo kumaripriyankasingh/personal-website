@@ -1,0 +1,57 @@
+import { getAllPosts } from '@/lib/blog';
+
+const URL = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:9002';
+
+function escapeXml(unsafe: string): string {
+  return unsafe.replace(/[<>&'"]/g, c => {
+    switch (c) {
+      case '<':
+        return '&lt;';
+      case '>':
+        return '&gt;';
+      case '&':
+        return '&amp;';
+      case "'":
+        return '&apos;';
+      case '"':
+        return '&quot;';
+      default:
+        return c;
+    }
+  });
+}
+
+export async function GET() {
+  const posts = getAllPosts();
+  const rssFeed = `
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Minimalist Muse</title>
+    <link>${URL}</link>
+    <description>A minimalist personal website for self-expression and connection.</description>
+    <language>en-us</language>
+    <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
+    <atom:link href="${URL}/rss.xml" rel="self" type="application/rss+xml" />
+    ${posts
+      .map(post => {
+        return `
+      <item>
+        <title>${escapeXml(post.title)}</title>
+        <link>${URL}/blog/${post.slug}</link>
+        <description>${escapeXml(post.excerpt)}</description>
+        <pubDate>${new Date(post.date).toUTCString()}</pubDate>
+        <guid>${URL}/blog/${post.slug}</guid>
+      </item>
+    `;
+      })
+      .join('')}
+  </channel>
+</rss>
+`.trim();
+
+  return new Response(rssFeed, {
+    headers: {
+      'Content-Type': 'application/xml',
+    },
+  });
+}
