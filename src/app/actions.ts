@@ -1,7 +1,6 @@
 'use server';
 
 import { z } from 'zod';
-import { generateContentIdeas, ContentIdeasInput } from '@/ai/flows/ai-content-tool';
 
 export async function handleContactForm(data: unknown) {
   const schema = z.object({
@@ -31,14 +30,4 @@ export async function handleCalendarSubmit(data: { date: Date | undefined; slots
   console.log('New meeting availability submission:', data);
 
   return { success: true, message: 'Your availability has been submitted!' };
-}
-
-export async function generateIdeas(input: ContentIdeasInput) {
-  try {
-    const output = await generateContentIdeas(input);
-    return { success: true, data: output };
-  } catch (error) {
-    console.error('AI content generation failed:', error);
-    return { success: false, message: 'An error occurred while generating ideas. Please try again.' };
-  }
 }
