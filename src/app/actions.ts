@@ -1,5 +1,6 @@
 'use server';
 
+import { bookMeeting as bookMeetingFlow, BookMeetingInput } from '@/ai/flows/book-meeting-flow';
 import { z } from 'zod';
 
 export async function handleContactForm(data: unknown) {
@@ -21,13 +22,12 @@ export async function handleContactForm(data: unknown) {
   return { success: true, message: 'Your message has been sent!' };
 }
 
-export async function handleCalendarSubmit(data: { date: Date | undefined; slots: string[] }) {
-  if (!data.date || data.slots.length === 0) {
-    return { success: false, message: 'Please select a date and at least one time slot.' };
+export async function bookMeeting(input: BookMeetingInput) {
+  try {
+    await bookMeetingFlow(input);
+    return { success: true, message: 'Meeting booked! Check your email for the invite.' };
+  } catch (e: any) {
+    console.error(e);
+    return { success: false, message: e.message || 'Failed to book meeting.' };
   }
-
-  // In a real app, you'd save this to a database or calendar API.
-  console.log('New meeting availability submission:', data);
-
-  return { success: true, message: 'Your availability has been submitted!' };
 }
