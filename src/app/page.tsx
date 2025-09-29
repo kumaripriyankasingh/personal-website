@@ -17,9 +17,7 @@ export default function Home() {
               It&apos;s a place for me to publish articles and share updates.
             </p>
             <p className="text-lg text-muted-foreground">
-              I am a software engineer with a passion for clean code, user-centric design, and the potential of
-              technology to solve meaningful problems. Here, I explore topics ranging from web development and AI to
-              productivity and personal growth.
+              Here, I explore topics ranging from technology and AI to productivity and personal growth.
             </p>
             <p className="text-lg text-muted-foreground">
               The goal is simplicity. No distractions, just content. I hope you find something valuable or
