@@ -3,7 +3,7 @@
     {
       "id": "about-portrait",
       "description": "A portrait of the author.",
-      "imageUrl": "https://storage.googleapis.com/priyankasinh-test.appspot.com/me.jpg",
+      "imageUrl": "https://firebasestorage.googleapis.com/v0/b/priyankasinh-test.appspot.com/o/me.jpg?alt=media",
       "imageHint": "man portrait"
     },
     {
