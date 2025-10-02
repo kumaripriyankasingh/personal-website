@@ -19,7 +19,7 @@ export default function Home() {
         <div className="flex flex-col-reverse sm:flex-row items-center sm:items-start gap-8">
           <div className="flex-1 space-y-4 text-center sm:text-left">
             <div className="text-lg text-muted-foreground space-y-4">
-              <p>Hello and welcome!</p>
+              <p>Hello and Welcome to my corner of the internet!</p>
               <p>
                 This is my personal space to think out loud and connect with others.
               </p>
