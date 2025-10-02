@@ -39,6 +39,12 @@ const nextConfig: NextConfig = {
         hostname: 'photos.fife.usercontent.google.com',
         port: '',
         pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'storage.googleapis.com',
+        port: '',
+        pathname: '/**',
       }
     ],
   },
