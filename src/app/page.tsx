@@ -9,12 +9,14 @@ export default function Home() {
       <div className="space-y-8">
         <div className="flex flex-col-reverse sm:flex-row items-center sm:items-start gap-8">
           <div className="flex-1 space-y-4 text-center sm:text-left">
-            <h1 className="text-4xl font-bold tracking-tight text-primary sm:text-5xl font-headline">
-              A Space for Thoughts
-            </h1>
-            <p className="text-lg text-muted-foreground">
-              Hello and welcome. This is my personal space to think out loud and connect with others. I'll explore anything that catches my interest. I'm glad you're here, and I hope you find something that resonates.
-            </p>
+            <div className="text-lg text-muted-foreground">
+              <p>Hello and welcome.</p>
+              <p>
+                This is my personal space to think out loud and connect with
+                others. I'll explore anything that catches my interest. I'm glad
+                you're here, and I hope you find something that resonates.
+              </p>
+            </div>
           </div>
           <div className="w-48 h-48 sm:w-56 sm:h-56 relative shrink-0">
             {aboutImage && (
