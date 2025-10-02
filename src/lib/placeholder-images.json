@@ -3,7 +3,7 @@
     {
       "id": "about-portrait",
       "description": "A portrait of the author.",
-      "imageUrl": "https://firebasestorage.googleapis.com/v0/b/Error: Invalid src prop (gs://priyankasinh-test.firebasestorage.app/me.jpg) on `next/image`, hostname \"priyankasinh-test.firebasestorage.app\" is not configured under images in your `next.config.js`\nSee more info: https://nextjs.org/docs/messages/next-image-unconfigured-host/o/me.jpg?alt=media",
+      "imageUrl": "https://firebasestorage.googleapis.com/v0/b/priyankasinh-test.appspot.com/o/me.jpg?alt=media",
       "imageHint": "man portrait"
     },
     {
