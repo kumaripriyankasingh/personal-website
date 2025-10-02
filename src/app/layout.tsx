@@ -6,8 +6,8 @@ import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 
 export const metadata: Metadata = {
-  title: 'Minimalist Muse',
-  description: 'A minimalist personal website for self-expression and connection.',
+  title: 'Priyanka Singh',
+  description: 'A personal website for Priyanka Singh.',
   metadataBase: new URL('http://localhost:9002'),
 };
 

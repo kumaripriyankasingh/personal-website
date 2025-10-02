@@ -2,9 +2,9 @@ import { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Minimalist Muse',
-    short_name: 'Minimalist Muse',
-    description: 'A minimalist personal website for self-expression and connection.',
+    name: 'Priyanka Singh',
+    short_name: 'Priyanka Singh',
+    description: 'A personal website for Priyanka Singh.',
     start_url: '/',
     display: 'standalone',
     background_color: '#FAF9F6',

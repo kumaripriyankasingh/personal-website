@@ -25,7 +25,7 @@ export function Header() {
       <div className="container flex h-14 max-w-screen-2xl items-center">
         <div className="mr-4 flex items-center">
           <Link href="/" className="mr-6 flex items-center space-x-2">
-            <span className="font-bold sm:inline-block">Minimalist Muse</span>
+            <span className="font-bold sm:inline-block">Priyanka Singh</span>
           </Link>
           <nav className="hidden items-center gap-6 text-sm md:flex">
             {navLinks.map(({ href, label }) => (
@@ -61,7 +61,7 @@ export function Header() {
             <SheetContent side="left">
               <div className="flex flex-col space-y-4 pt-6">
                 <Link href="/" className="font-bold" onClick={() => setIsOpen(false)}>
-                  Minimalist Muse
+                  Priyanka Singh
                 </Link>
                 <nav className="flex flex-col space-y-3">
                   {navLinks.map(({ href, label }) => (

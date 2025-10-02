@@ -26,9 +26,9 @@ export async function GET() {
   const rssFeed = `
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>Minimalist Muse</title>
+    <title>Priyanka Singh</title>
     <link>${URL}</link>
-    <description>A minimalist personal website for self-expression and connection.</description>
+    <description>A personal website for Priyanka Singh.</description>
     <language>en-us</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
     <atom:link href="${URL}/rss.xml" rel="self" type="application/rss+xml" />
