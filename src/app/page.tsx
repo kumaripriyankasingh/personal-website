@@ -13,15 +13,7 @@ export default function Home() {
               A Space for Thoughts
             </h1>
             <p className="text-lg text-muted-foreground">
-              Welcome to my personal corner of the internet. This site is a minimalist experiment in self-expression.
-              It&apos;s a place for me to publish articles and share updates.
-            </p>
-            <p className="text-lg text-muted-foreground">
-              Here, I explore topics ranging from technology and AI to productivity and personal growth.
-            </p>
-            <p className="text-lg text-muted-foreground">
-              The goal is simplicity. No distractions, just content. I hope you find something valuable or
-              thought-provoking during your visit.
+              Hello and welcome. This is my personal space to think out loud and connect with others. I'll explore anything that catches my interest. I'm glad you're here, and I hope you find something that resonates.
             </p>
           </div>
           <div className="w-48 h-48 sm:w-56 sm:h-56 relative shrink-0">
