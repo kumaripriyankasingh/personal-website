@@ -18,8 +18,9 @@ import {
   parse,
   parseISO,
   startOfDay,
+  set,
 } from 'date-fns';
-import { toDate } from 'date-fns-tz';
+import { toDate, formatInTimeZone } from 'date-fns-tz';
 
 // //////////////////////////////////////////////////////////////////////////////
 // Admin Configuration
@@ -188,7 +189,7 @@ const getAvailableSlotsFlow = ai.defineFlow(
     }
     
     const selectedDateInTargetTz = toDate(date, { timeZone: TIME_ZONE });
-    const dayOfWeek = format(selectedDateInTargetTz, 'EEEE') as keyof typeof AVAILABILITY;
+    const dayOfWeek = formatInTimeZone(selectedDateInTargetTz, TIME_ZONE, 'EEEE') as keyof typeof AVAILABILITY;
     const dayAvailability = AVAILABILITY[dayOfWeek] || [];
     
     if (dayAvailability.length === 0) {
@@ -220,14 +221,17 @@ const getAvailableSlotsFlow = ai.defineFlow(
     const allPossibleSlots: Date[] = [];
 
     dayAvailability.forEach(({ start, end }) => {
-      const startTime = parse(start, 'HH:mm', selectedDateInTargetTz);
-      const endTime = parse(end, 'HH:mm', selectedDateInTargetTz);
+      const [startHour, startMinute] = start.split(':').map(Number);
+      const [endHour, endMinute] = end.split(':').map(Number);
+
+      let startTime = set(selectedDateInTargetTz, { hours: startHour, minutes: startMinute, seconds: 0, milliseconds: 0 });
+      let endTime = set(selectedDateInTargetTz, { hours: endHour, minutes: endMinute, seconds: 0, milliseconds: 0 });
       
       if (isAfter(startTime, endTime)) return;
 
       const potentialSlots = eachMinuteOfInterval(
         { start: startTime, end: add(endTime, { minutes: -MEETING_DURATION_MINUTES }) },
-        { step: MEETING_DURATION_MINUTES }
+        { step: MEETING_DURATION_MINUTES + BUFFER_MINUTES }
       );
 
       allPossibleSlots.push(...potentialSlots);
