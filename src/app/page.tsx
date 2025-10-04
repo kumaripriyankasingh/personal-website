@@ -1,3 +1,4 @@
+
 import Image from 'next/image';
 import Link from 'next/link';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
@@ -5,8 +6,9 @@ import { getAllPosts } from '@/lib/blog';
 import { getAllQuotes } from '@/lib/quotes';
 import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
+import { Linkedin, Twitter } from 'lucide-react';
 
 export default function Home() {
   const aboutImage = PlaceHolderImages.find(p => p.id === 'about-portrait');
@@ -19,15 +21,30 @@ export default function Home() {
         <div className="flex flex-col-reverse sm:flex-row items-center sm:items-start gap-8">
           <div className="flex-1 space-y-4 text-center sm:text-left">
             <div className="text-lg text-muted-foreground space-y-4">
-              <p>Hello and Welcome to my corner of the internet!</p>
+              <p>Hello and Welcome!</p>
               <p>
-                This is my personal space to think out loud and connect with others.
+                I'm a Software Engineer at Google with a deep passion for System Architecture.
+              </p>
+              <p>
+                Professionally, I build and scale complex systems. Personally, I'm driven by an insatiable curiosity and the belief that there's always something new to learn.
               </p>
               <p>I'll explore anything that catches my interest.</p>
               <p>
                 I'm glad you're here, and I hope you find something that
                 resonates.
               </p>
+            </div>
+            <div className="flex justify-center sm:justify-start gap-2 pt-2">
+              <Button variant="ghost" size="icon" asChild>
+                <Link href="https://www.linkedin.com/in/kumari-priyanka-singh/" target="_blank" aria-label="LinkedIn">
+                  <Linkedin className="h-5 w-5" />
+                </Link>
+              </Button>
+              <Button variant="ghost" size="icon" asChild>
+                <Link href="https://x.com/psingh_1610" target="_blank" aria-label="Twitter">
+                  <Twitter className="h-5 w-5" />
+                </Link>
+              </Button>
             </div>
           </div>
           <div className="w-48 h-48 sm:w-56 sm:h-56 relative shrink-0">
@@ -68,9 +85,9 @@ export default function Home() {
             ))}
           </div>
           <div className="text-center mt-8">
-             <Button asChild variant="outline">
-                <Link href="/blog">View All Posts</Link>
-             </Button>
+            <Button asChild variant="outline">
+              <Link href="/blog">View All Posts</Link>
+            </Button>
           </div>
         </div>
 
@@ -90,10 +107,10 @@ export default function Home() {
               </blockquote>
             ))}
           </div>
-           <div className="text-center mt-8">
-             <Button asChild variant="outline">
-                <Link href="/quotes">More Quotes</Link>
-             </Button>
+          <div className="text-center mt-8">
+            <Button asChild variant="outline">
+              <Link href="/quotes">More Quotes</Link>
+            </Button>
           </div>
         </div>
       </div>
