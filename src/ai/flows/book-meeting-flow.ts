@@ -187,21 +187,24 @@ const getAvailableSlotsFlow = ai.defineFlow(
       throw new Error('Admin email is not configured.');
     }
     
-    // 1. Convert the incoming date string to a Date object in the target timezone
-    const selectedDateInTargetTz = toDate(date, { timeZone: TIME_ZONE });
-    const dayOfWeek = formatInTimeZone(selectedDateInTargetTz, TIME_ZONE, 'EEEE') as keyof typeof AVAILABILITY;
+    // 1. Establish key date objects, all timezone-aware.
+    const selectedDate = toDate(date, { timeZone: TIME_ZONE });
+    const dayOfWeek = formatInTimeZone(selectedDate, TIME_ZONE, 'EEEE') as keyof typeof AVAILABILITY;
+    const nowInTargetTz = toDate(new Date().toISOString(), { timeZone: TIME_ZONE });
+    const minBookingTime = add(nowInTargetTz, { hours: MIN_NOTICE_HOURS });
+
+    // 2. Get availability rules for the selected day.
     const dayAvailability = AVAILABILITY[dayOfWeek] || [];
-    
     if (dayAvailability.length === 0) {
       return { slots: [] };
     }
-    
-    // 2. Get busy times from Google Calendar for the selected day
+
+    // 3. Fetch busy times from Google Calendar for the selected day.
     const auth = await getGoogleAuth();
     const calendar = google.calendar({ version: 'v3', auth });
     
-    const startOfSelectedDay = startOfDay(selectedDateInTargetTz);
-    const endOfSelectedDay = endOfDay(selectedDateInTargetTz);
+    const startOfSelectedDay = startOfDay(selectedDate);
+    const endOfSelectedDay = endOfDay(selectedDate);
 
     const busyTimesResponse = await calendar.freebusy.query({
       requestBody: {
@@ -212,49 +215,53 @@ const getAvailableSlotsFlow = ai.defineFlow(
       },
     });
 
-    // 3. Create buffered intervals for all busy slots
+    // 4. Create buffered intervals for all busy slots.
     const busySlots = busyTimesResponse.data.calendars?.primary.busy || [];
     const busyIntervals = busySlots.map(b => ({
-      start: add(parseISO(b.start!), {minutes: -BUFFER_MINUTES}),
-      end: add(parseISO(b.end!), {minutes: BUFFER_MINUTES}),
+      start: add(parseISO(b.start!), { minutes: -BUFFER_MINUTES }),
+      end: add(parseISO(b.end!), { minutes: BUFFER_MINUTES }),
     }));
 
-    // 4. Set the earliest bookable time
-    const minBookingTime = add(new Date(), { hours: MIN_NOTICE_HOURS });
+    // 5. Generate all possible slots based on AVAILABILITY rules.
     const allPossibleSlots: Date[] = [];
-
-    // 5. Generate all potential slots based on AVAILABILITY rules
+    
     dayAvailability.forEach(({ start, end }) => {
       const [startHour, startMinute] = start.split(':').map(Number);
       const [endHour, endMinute] = end.split(':').map(Number);
 
-      const intervalStart = set(selectedDateInTargetTz, { hours: startHour, minutes: startMinute, seconds: 0, milliseconds: 0 });
-      const intervalEnd = set(selectedDateInTargetTz, { hours: endHour, minutes: endMinute, seconds: 0, milliseconds: 0 });
+      // Create timezone-aware start and end Date objects for the interval
+      const intervalStart = set(selectedDate, { hours: startHour, minutes: startMinute, seconds: 0, milliseconds: 0 });
+      const intervalEnd = set(selectedDate, { hours: endHour, minutes: endMinute, seconds: 0, milliseconds: 0 });
 
+      // Generate potential slots within this interval
       const potentialSlots = eachMinuteOfInterval(
         { start: intervalStart, end: add(intervalEnd, { minutes: -MEETING_DURATION_MINUTES }) },
-        { step: MEETING_DURATION_MINUTES + BUFFER_MINUTES }
+        { step: 15 } // Use a smaller step to not miss slots due to buffer
       );
       allPossibleSlots.push(...potentialSlots);
     });
-    
-    // 6. Filter out slots that are unavailable
+
+    // 6. Filter slots to find what is truly available.
     const availableSlots = allPossibleSlots.filter(slotStart => {
       const slotEnd = add(slotStart, { minutes: MEETING_DURATION_MINUTES });
-
-      // Filter out slots that are too soon
+      
+      // Filter out slots that start too soon (before min notice period).
       if (isBefore(slotStart, minBookingTime)) {
         return false;
       }
       
-      // Filter out slots that conflict with busy intervals
+      // Filter out slots that conflict with a busy/buffered interval.
+      // A conflict exists if the proposed slot overlaps with any busy interval.
       const isBusy = busyIntervals.some(busy => 
         isAfter(slotEnd, busy.start) && isBefore(slotStart, busy.end)
       );
-      
+
       return !isBusy;
     });
 
-    return { slots: availableSlots.map(s => s.toISOString()) };
+    // 7. Remove duplicates and return as ISO strings.
+    const uniqueSlots = [...new Set(availableSlots.map(date => date.toISOString()))];
+    
+    return { slots: uniqueSlots.sort() };
   }
 );
