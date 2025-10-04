@@ -187,24 +187,20 @@ const getAvailableSlotsFlow = ai.defineFlow(
       throw new Error('Admin email is not configured.');
     }
     
-    // Convert the incoming date string (from user's timezone) to a Date object in our target timezone
     const selectedDateInTargetTz = toDate(date, { timeZone: TIME_ZONE });
-
     const dayOfWeek = format(selectedDateInTargetTz, 'EEEE') as keyof typeof AVAILABILITY;
     const dayAvailability = AVAILABILITY[dayOfWeek] || [];
-
+    
     if (dayAvailability.length === 0) {
       return { slots: [] };
     }
-
+    
     const auth = await getGoogleAuth();
     const calendar = google.calendar({ version: 'v3', auth });
     
-    // Use the date converted to the target timezone for start/end day calculations
     const startOfSelectedDay = startOfDay(selectedDateInTargetTz);
     const endOfSelectedDay = endOfDay(selectedDateInTargetTz);
 
-    // Fetch busy times from Google Calendar
     const busyTimesResponse = await calendar.freebusy.query({
       requestBody: {
         timeMin: startOfSelectedDay.toISOString(),
@@ -224,12 +220,13 @@ const getAvailableSlotsFlow = ai.defineFlow(
     const allPossibleSlots: Date[] = [];
 
     dayAvailability.forEach(({ start, end }) => {
-      // Create date objects from times in the context of the target timezone date
       const startTime = parse(start, 'HH:mm', selectedDateInTargetTz);
       const endTime = parse(end, 'HH:mm', selectedDateInTargetTz);
       
+      if (isAfter(startTime, endTime)) return;
+
       const potentialSlots = eachMinuteOfInterval(
-        { start: startTime, end: endTime },
+        { start: startTime, end: add(endTime, { minutes: -MEETING_DURATION_MINUTES }) },
         { step: MEETING_DURATION_MINUTES }
       );
 
@@ -239,18 +236,10 @@ const getAvailableSlotsFlow = ai.defineFlow(
     const availableSlots = allPossibleSlots.filter(slotStart => {
       const slotEnd = add(slotStart, { minutes: MEETING_DURATION_MINUTES });
 
-      // Ensure slot is in the future and after minimum notice period
       if (isBefore(slotStart, minBookingTime)) {
         return false;
       }
       
-      // Slot end should not be after the end of the defined availability
-      const lastAvailableTime = parse(dayAvailability[dayAvailability.length - 1].end, 'HH:mm', selectedDateInTargetTz);
-      if (isAfter(slotEnd, lastAvailableTime)) {
-        return false;
-      }
-
-      // Check for overlap with busy intervals from Google Calendar
       const isBusy = busyIntervals.some(busy => 
         isAfter(slotEnd, busy.start) && isBefore(slotStart, busy.end)
       );
