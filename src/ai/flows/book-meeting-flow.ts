@@ -75,24 +75,33 @@ type GetAvailableSlotsOutput = z.infer<typeof GetAvailableSlotsOutputSchema>;
 // Google Calendar API Authentication
 // //////////////////////////////////////////////////////////////////////////////
 
-async function getGoogleAuth() {
-  if (
-    !process.env.GOOGLE_API_CLIENT_EMAIL ||
-    !process.env.GOOGLE_API_PRIVATE_KEY
-  ) {
-    throw new Error(
-      'Google API credentials are not set in environment variables.'
-    );
+function checkCalendarConfig() {
+    if (!ADMIN_EMAIL) {
+      throw new Error(
+        'Admin email (GOOGLE_CALENDAR_ADMIN_EMAIL) is not configured in environment variables. This is required to check for busy times.'
+      );
+    }
+    if (
+      !process.env.GOOGLE_API_CLIENT_EMAIL ||
+      !process.env.GOOGLE_API_PRIVATE_KEY
+    ) {
+      throw new Error(
+        'Google API credentials (GOOGLE_API_CLIENT_EMAIL, GOOGLE_API_PRIVATE_KEY) are not set in environment variables. This is required for Google Calendar integration.'
+      );
+    }
   }
-  const auth = new google.auth.GoogleAuth({
-    credentials: {
-      client_email: process.env.GOOGLE_API_CLIENT_EMAIL,
-      private_key: process.env.GOOGLE_API_PRIVATE_KEY.replace(/\\n/g, '\n'),
-    },
-    scopes: ['https://www.googleapis.com/auth/calendar'],
-  });
-  return auth.getClient();
-}
+  
+  async function getGoogleAuth() {
+    checkCalendarConfig();
+    const auth = new google.auth.GoogleAuth({
+      credentials: {
+        client_email: process.env.GOOGLE_API_CLIENT_EMAIL!,
+        private_key: process.env.GOOGLE_API_PRIVATE_KEY!.replace(/\\n/g, '\n'),
+      },
+      scopes: ['https://www.googleapis.com/auth/calendar'],
+    });
+    return auth.getClient();
+  }
 
 // //////////////////////////////////////////////////////////////////////////////
 // Public-facing Functions
@@ -121,11 +130,8 @@ const bookMeetingFlow = ai.defineFlow(
     outputSchema: BookMeetingOutputSchema,
   },
   async (input) => {
-    if (!ADMIN_EMAIL) {
-      return { success: false, error: 'Admin email is not configured.' };
-    }
-
     try {
+      checkCalendarConfig(); // This will throw if config is missing
       const auth = await getGoogleAuth();
       const calendar = google.calendar({ version: 'v3', auth });
 
@@ -144,7 +150,7 @@ const bookMeetingFlow = ai.defineFlow(
           timeZone: TIME_ZONE,
         },
         attendees: [
-          { email: ADMIN_EMAIL, responseStatus: 'accepted' },
+          { email: ADMIN_EMAIL!, responseStatus: 'accepted' },
           { email: input.email, responseStatus: 'needsAction' },
         ],
         conferenceData: {
@@ -169,7 +175,7 @@ const bookMeetingFlow = ai.defineFlow(
       console.error('Google Calendar API error:', error);
       return {
         success: false,
-        error: 'Failed to create Google Calendar event.',
+        error: error.message || 'Failed to create Google Calendar event.',
       };
     }
   }
@@ -183,10 +189,8 @@ const getAvailableSlotsFlow = ai.defineFlow(
     outputSchema: GetAvailableSlotsOutputSchema,
   },
   async ({ date }) => {
-    if (!ADMIN_EMAIL) {
-      throw new Error('Admin email is not configured.');
-    }
-    
+    checkCalendarConfig();
+
     // 1. Establish key date objects, all timezone-aware.
     const selectedDate = toDate(date, { timeZone: TIME_ZONE });
     const dayOfWeek = formatInTimeZone(selectedDate, TIME_ZONE, 'EEEE') as keyof typeof AVAILABILITY;
