@@ -1,64 +1,112 @@
 'use server';
 /**
- * @fileOverview A flow for booking a meeting.
- *
- * - bookMeeting - A function that books a meeting.
- * - BookMeetingInput - The input type for the bookMeeting function.
- * - BookMeetingOutput - The return type for the bookMeeting function.
+ * @fileOverview A flow for booking a 30-minute Google Meet call.
+ * - bookMeeting: Books a meeting and creates a Google Calendar event.
+ * - getAvailableSlots: Returns available time slots for a given day.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
+import { google } from 'googleapis';
+import {
+  add,
+  eachMinute,
+  endOfDay,
+  format,
+  isAfter,
+  isBefore,
+  parse,
+  parseISO,
+  startOfDay,
+} from 'date-fns';
 
-const BookMeetingInputSchema = z.object({
-  name: z.string().describe('The name of the person booking the meeting.'),
-  email: z.string().email().describe('The email of the person booking the meeting.'),
-  date: z.string().describe('The date of the meeting.'),
-  slots: z.array(z.string()).describe('The time slots for the meeting.'),
+// //////////////////////////////////////////////////////////////////////////////
+// Admin Configuration
+// //////////////////////////////////////////////////////////////////////////////
+
+const ADMIN_EMAIL = process.env.GOOGLE_CALENDAR_ADMIN_EMAIL;
+const TIME_ZONE = 'Asia/Kolkata'; // IMPORTANT: Set your timezone
+const AVAILABILITY = {
+  // All times in 24-hour format, in the TIME_ZONE above.
+  Monday: [{ start: '19:00', end: '20:30' }],
+  Wednesday: [{ start: '10:00', end: '12:00' }],
+  // Add other days as needed, e.g., 'Tuesday': [], 'Thursday': [...]
+};
+
+const MEETING_DURATION_MINUTES = 30;
+const BUFFER_MINUTES = 15;
+const MIN_NOTICE_HOURS = 12;
+const MAX_BOOKING_DAYS = 21;
+
+// //////////////////////////////////////////////////////////////////////////////
+// Schemas
+// //////////////////////////////////////////////////////////////////////////////
+
+export const BookMeetingInputSchema = z.object({
+  name: z.string().describe("The visitor's name."),
+  email: z.string().email().describe("The visitor's email."),
+  slot: z.date().describe('The chosen meeting time slot (ISO 8601).'),
 });
 export type BookMeetingInput = z.infer<typeof BookMeetingInputSchema>;
 
-const BookMeetingOutputSchema = z.object({
+export const BookMeetingOutputSchema = z.object({
   success: z.boolean(),
+  error: z.string().optional(),
 });
 export type BookMeetingOutput = z.infer<typeof BookMeetingOutputSchema>;
 
-function parseTime(time: string) {
-  const [hour, minute] = time.split(':').map(Number);
-  return { hour, minute };
+export const GetAvailableSlotsInputSchema = z.object({
+  date: z.string().describe('The date to check for availability (ISO 8601).'),
+});
+export type GetAvailableSlotsInput = z.infer<typeof GetAvailableSlotsInputSchema>;
+
+export const GetAvailableSlotsOutputSchema = z.object({
+  slots: z.array(z.string()).describe('Array of available slot start times (ISO 8601).'),
+});
+export type GetAvailableSlotsOutput = z.infer<typeof GetAvailableSlotsOutputSchema>;
+
+// //////////////////////////////////////////////////////////////////////////////
+// Google Calendar API Authentication
+// //////////////////////////////////////////////////////////////////////////////
+
+async function getGoogleAuth() {
+  if (
+    !process.env.GOOGLE_API_CLIENT_EMAIL ||
+    !process.env.GOOGLE_API_PRIVATE_KEY
+  ) {
+    throw new Error(
+      'Google API credentials are not set in environment variables.'
+    );
+  }
+  const auth = new google.auth.GoogleAuth({
+    credentials: {
+      client_email: process.env.GOOGLE_API_CLIENT_EMAIL,
+      private_key: process.env.GOOGLE_API_PRIVATE_KEY.replace(/\\n/g, '\n'),
+    },
+    scopes: ['https://www.googleapis.com/auth/calendar'],
+  });
+  return auth.getClient();
 }
 
-export async function bookMeeting(input: BookMeetingInput): Promise<BookMeetingOutput> {
+// //////////////////////////////////////////////////////////////////////////////
+// Public-facing Functions
+// //////////////////////////////////////////////////////////////////////////////
+
+export async function bookMeeting(
+  input: BookMeetingInput
+): Promise<BookMeetingOutput> {
   return bookMeetingFlow(input);
 }
 
-const createCalendarEvent = ai.defineTool(
-  {
-    name: 'createCalendarEvent',
-    description: 'Creates a Google Calendar event.',
-    inputSchema: z.object({
-      summary: z.string().describe('The summary or title of the event.'),
-      description: z.string().describe('The description of the event.'),
-      start: z.string().describe('The start time of the event in ISO 8601 format.'),
-      end: z.string().describe('The end time of the event in ISO 8601 format.'),
-      attendees: z.array(z.string().email()).describe('A list of attendee emails.'),
-    }),
-    outputSchema: z.object({
-      success: z.boolean(),
-      htmlLink: z.string().url(),
-    }),
-  },
-  async (input) => {
-    // This is a placeholder. In a real application, you would integrate with the
-    // Google Calendar API to create an event.
-    console.log('Creating calendar event:', input);
-    return {
-      success: true,
-      htmlLink: 'https://www.google.com/calendar', // Placeholder link
-    };
-  }
-);
+export async function getAvailableSlots(
+  input: GetAvailableSlotsInput
+): Promise<GetAvailableSlotsOutput> {
+  return getAvailableSlotsFlow(input);
+}
 
+// //////////////////////////////////////////////////////////////////////////////
+// Genkit Flows
+// //////////////////////////////////////////////////////////////////////////////
 
 const bookMeetingFlow = ai.defineFlow(
   {
@@ -67,28 +115,132 @@ const bookMeetingFlow = ai.defineFlow(
     outputSchema: BookMeetingOutputSchema,
   },
   async (input) => {
-    const meetingDate = new Date(input.date);
-    const startTimeStr = input.slots[0].split(' - ')[0];
-    const endTimeStr = input.slots[input.slots.length - 1].split(' - ')[1];
+    if (!ADMIN_EMAIL) {
+      return { success: false, error: 'Admin email is not configured.' };
+    }
+
+    try {
+      const auth = await getGoogleAuth();
+      const calendar = google.calendar({ version: 'v3', auth });
+
+      const startTime = input.slot;
+      const endTime = add(startTime, { minutes: MEETING_DURATION_MINUTES });
+      
+      const event = {
+        summary: `30 Min Call with ${input.name}`,
+        description: `A 30-minute meeting booked via the website.`,
+        start: {
+          dateTime: startTime.toISOString(),
+          timeZone: TIME_ZONE,
+        },
+        end: {
+          dateTime: endTime.toISOString(),
+          timeZone: TIME_ZONE,
+        },
+        attendees: [
+          { email: ADMIN_EMAIL, responseStatus: 'accepted' },
+          { email: input.email, responseStatus: 'needsAction' },
+        ],
+        conferenceData: {
+          createRequest: {
+            requestId: `booking-${input.email}-${Date.now()}`,
+            conferenceSolutionKey: {
+              type: 'hangoutsMeet',
+            },
+          },
+        },
+      };
+
+      await calendar.events.insert({
+        calendarId: 'primary',
+        requestBody: event,
+        conferenceDataVersion: 1,
+        sendUpdates: 'all',
+      });
+      
+      return { success: true };
+    } catch (error: any) {
+      console.error('Google Calendar API error:', error);
+      return {
+        success: false,
+        error: 'Failed to create Google Calendar event.',
+      };
+    }
+  }
+);
+
+
+const getAvailableSlotsFlow = ai.defineFlow(
+  {
+    name: 'getAvailableSlotsFlow',
+    inputSchema: GetAvailableSlotsInputSchema,
+    outputSchema: GetAvailableSlotsOutputSchema,
+  },
+  async ({ date }) => {
+    if (!ADMIN_EMAIL) {
+      throw new Error('Admin email is not configured.');
+    }
+    const selectedDate = parseISO(date);
+    const dayOfWeek = format(selectedDate, 'EEEE') as keyof typeof AVAILABILITY;
+    const dayAvailability = AVAILABILITY[dayOfWeek] || [];
+
+    if (dayAvailability.length === 0) {
+      return { slots: [] };
+    }
+
+    const auth = await getGoogleAuth();
+    const calendar = google.calendar({ version: 'v3', auth });
     
-    const { hour: startHour, minute: startMinute } = parseTime(startTimeStr);
-    const { hour: endHour, minute: endMinute } = parseTime(endTimeStr);
+    const startOfSelectedDay = startOfDay(selectedDate);
+    const endOfSelectedDay = endOfDay(selectedDate);
 
-    const startDateTime = new Date(meetingDate.getFullYear(), meetingDate.getMonth(), meetingDate.getDate(), startHour, startMinute);
-    const endDateTime = new Date(meetingDate.getFullYear(), meetingDate.getMonth(), meetingDate.getDate(), endHour, endMinute);
-
-    const result = await createCalendarEvent({
-      summary: `Meeting with ${input.name}`,
-      description: 'Meeting booked via website.',
-      start: startDateTime.toISOString(),
-      end: endDateTime.toISOString(),
-      attendees: [input.email],
+    // Fetch busy times from Google Calendar
+    const busyTimesResponse = await calendar.freebusy.query({
+      requestBody: {
+        timeMin: startOfSelectedDay.toISOString(),
+        timeMax: endOfSelectedDay.toISOString(),
+        timeZone: TIME_ZONE,
+        items: [{ id: 'primary' }],
+      },
     });
 
-    if (!result.success) {
-      throw new Error('Failed to create calendar event.');
-    }
+    const busySlots = busyTimesResponse.data.calendars?.primary.busy || [];
+    const busyIntervals = busySlots.map(b => ({
+      start: add(parseISO(b.start!), {minutes: -BUFFER_MINUTES}),
+      end: add(parseISO(b.end!), {minutes: BUFFER_MINUTES}),
+    }));
+
+    const minBookingTime = add(new Date(), { hours: MIN_NOTICE_HOURS });
+    const allPossibleSlots: Date[] = [];
+
+    dayAvailability.forEach(({ start, end }) => {
+      const startTime = parse(start, 'HH:mm', selectedDate);
+      const endTime = parse(end, 'HH:mm', selectedDate);
+      
+      const potentialSlots = eachMinute(
+        { start: startTime, end: endTime },
+        { step: MEETING_DURATION_MINUTES }
+      );
+
+      allPossibleSlots.push(...potentialSlots);
+    });
     
-    return { success: true };
+    const availableSlots = allPossibleSlots.filter(slotStart => {
+      const slotEnd = add(slotStart, { minutes: MEETING_DURATION_MINUTES });
+
+      // Ensure slot is in the future and after minimum notice period
+      if (isBefore(slotStart, minBookingTime)) {
+        return false;
+      }
+
+      // Check for overlap with busy intervals from Google Calendar
+      const isBusy = busyIntervals.some(busy => 
+        isAfter(slotEnd, busy.start) && isBefore(slotStart, busy.end)
+      );
+      
+      return !isBusy;
+    });
+
+    return { slots: availableSlots.map(s => s.toISOString()) };
   }
 );

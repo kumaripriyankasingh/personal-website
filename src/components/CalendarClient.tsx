@@ -1,32 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { add, format, isBefore, startOfToday } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { useToast } from '@/hooks/use-toast';
 import { bookMeeting } from '@/app/actions';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-
-const timeSlots = [
-  '09:00 - 09:30',
-  '09:30 - 10:00',
-  '10:00 - 10:30',
-  '10:30 - 11:00',
-  '11:00 - 11:30',
-  '11:30 - 12:00',
-  '14:00 - 14:30',
-  '14:30 - 15:00',
-  '15:00 - 15:30',
-  '15:30 - 16:00',
-  '16:00 - 16:30',
-  '16:30 - 17:00',
-];
+import { getAvailableSlots } from '@/app/actions';
+import { Skeleton } from './ui/skeleton';
 
 const formSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
@@ -36,119 +22,163 @@ const formSchema = z.object({
 export function CalendarClient() {
   const { toast } = useToast();
   const [date, setDate] = useState<Date | undefined>(new Date());
-  const [selectedSlots, setSelectedSlots] = useState<string[]>([]);
+  const [selectedSlot, setSelectedSlot] = useState<Date | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [availableSlots, setAvailableSlots] = useState<Date[]>([]);
+  const [isLoadingSlots, setIsLoadingSlots] = useState(true);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: '',
-      email: '',
-    },
+    defaultValues: { name: '', email: '' },
   });
 
-  const handleSlotToggle = (slot: string) => {
-    setSelectedSlots(prev => (prev.includes(slot) ? prev.filter(s => s !== slot) : [...prev, slot]));
-  };
+  useEffect(() => {
+    if (date) {
+      setIsLoadingSlots(true);
+      setSelectedSlot(null);
+      getAvailableSlots(date)
+        .then(slots => {
+          setAvailableSlots(slots.map(s => new Date(s)));
+          setIsLoadingSlots(false);
+        })
+        .catch(err => {
+          console.error('Failed to fetch slots:', err);
+          toast({
+            variant: 'destructive',
+            title: 'Error loading availability',
+            description: 'Could not fetch available time slots. Please try refreshing.',
+          });
+          setIsLoadingSlots(false);
+        });
+    }
+  }, [date, toast]);
+
+  const maxBookingDate = useMemo(() => add(new Date(), { days: 21 }), []);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!date || selectedSlots.length === 0) {
+    if (!selectedSlot) {
       toast({
         variant: 'destructive',
-        title: 'Uh oh! Something went wrong.',
-        description: 'Please select a date and at least one time slot.',
+        title: 'No time slot selected.',
+        description: 'Please choose an available time slot before booking.',
       });
       return;
     }
     setIsSubmitting(true);
-    const result = await bookMeeting({ ...values, date, slots: selectedSlots });
+    const result = await bookMeeting({ ...values, slot: selectedSlot });
     setIsSubmitting(false);
 
     if (result.success) {
       toast({
         title: 'Success!',
-        description: result.message,
+        description: 'Your meeting is booked. Please check your email for the calendar invitation.',
       });
-      setSelectedSlots([]);
+      setSelectedSlot(null);
       form.reset();
+      // Refetch slots to remove the booked one
+      if (date) {
+        setIsLoadingSlots(true);
+        getAvailableSlots(date).then(slots => {
+          setAvailableSlots(slots.map(s => new Date(s)));
+          setIsLoadingSlots(false);
+        });
+      }
     } else {
       toast({
         variant: 'destructive',
-        title: 'Uh oh! Something went wrong.',
-        description: result.message,
+        title: 'Booking Failed',
+        description: result.message || 'An unexpected error occurred.',
       });
     }
   }
 
+  const handleDateSelect = (selectedDate: Date | undefined) => {
+    if (selectedDate) {
+      setDate(selectedDate);
+    }
+  };
+
+  const today = startOfToday();
+
   return (
-    <div className="flex flex-col md:flex-row gap-8">
-      <div className="flex flex-col gap-8 md:w-1/2">
-        <div className="flex justify-center">
-          <Calendar
-            mode="single"
-            selected={date}
-            onSelect={setDate}
-            className="rounded-md border"
-            disabled={day => day < new Date(new Date().setDate(new Date().getDate() - 1))}
-          />
-        </div>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Your Name" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="email"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Email</FormLabel>
-                  <FormControl>
-                    <Input type="email" placeholder="your@email.com" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <Button type="submit" disabled={isSubmitting || selectedSlots.length === 0}>
-              {isSubmitting ? 'Booking...' : 'Book Meeting'}
-            </Button>
-          </form>
-        </Form>
+    <div className="flex flex-col md:flex-row gap-12 md:gap-8">
+      <div className="flex-shrink-0 md:w-[320px] mx-auto">
+        <Calendar
+          mode="single"
+          selected={date}
+          onSelect={handleDateSelect}
+          className="rounded-md border"
+          disabled={day => isBefore(day, today) || isBefore(maxBookingDate, day)}
+        />
       </div>
-      <div className="flex-1 md:w-1/2">
-        <h3 className="text-lg font-semibold mb-4">
-          Select available time slots for {date ? date.toLocaleDateString() : 'the selected date'}
+
+      <div className="flex-1">
+        <h3 className="text-lg font-semibold mb-4 text-center md:text-left">
+          {date ? format(date, 'EEEE, MMMM d') : 'Select a date'}
         </h3>
-        {date ? (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 sm:grid-cols-2 gap-4">
-              {timeSlots.map(slot => (
-                <div key={slot} className="flex items-center space-x-2">
-                  <Checkbox
-                    id={slot}
-                    checked={selectedSlots.includes(slot)}
-                    onCheckedChange={() => handleSlotToggle(slot)}
-                  />
-                  <Label htmlFor={slot} className="text-sm font-normal cursor-pointer">
-                    {slot}
-                  </Label>
+        
+        {selectedSlot ? (
+          <div className='p-6 border rounded-lg'>
+             <h4 className="font-semibold text-center mb-4">
+              Enter your details for {format(selectedSlot, 'h:mm a')}
+            </h4>
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Name</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Your Name" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Email</FormLabel>
+                      <FormControl>
+                        <Input type="email" placeholder="your@email.com" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <div className='flex gap-4'>
+                  <Button type="button" variant="outline" onClick={() => setSelectedSlot(null)} className='w-full'>
+                    Back
+                  </Button>
+                  <Button type="submit" disabled={isSubmitting} className='w-full'>
+                    {isSubmitting ? 'Booking...' : 'Confirm Booking'}
+                  </Button>
                 </div>
-              ))}
-            </div>
+              </form>
+            </Form>
           </div>
         ) : (
-          <p className="text-muted-foreground">Please select a day from the calendar.</p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {isLoadingSlots ? (
+              Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)
+            ) : availableSlots.length > 0 ? (
+              availableSlots.map(slot => (
+                <Button
+                  key={slot.toISOString()}
+                  variant="outline"
+                  onClick={() => setSelectedSlot(slot)}
+                >
+                  {format(slot, 'h:mm a')}
+                </Button>
+              ))
+            ) : (
+              <p className="text-muted-foreground col-span-3 text-center">No available slots for this day.</p>
+            )}
+          </div>
         )}
       </div>
     </div>

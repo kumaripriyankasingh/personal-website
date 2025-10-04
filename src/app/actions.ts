@@ -1,6 +1,10 @@
 'use server';
 
-import { bookMeeting as bookMeetingFlow, BookMeetingInput } from '@/ai/flows/book-meeting-flow';
+import {
+  bookMeeting as bookMeetingFlow,
+  BookMeetingInput,
+  getAvailableSlots as getAvailableSlotsFlow,
+} from '@/ai/flows/book-meeting-flow';
 import { z } from 'zod';
 
 export async function handleContactForm(data: unknown) {
@@ -16,7 +20,6 @@ export async function handleContactForm(data: unknown) {
     return { success: false, message: 'Invalid data' };
   }
 
-  // In a real app, you'd send an email or save to a database.
   console.log('New contact form submission:', parsed.data);
 
   return { success: true, message: 'Your message has been sent!' };
@@ -24,10 +27,23 @@ export async function handleContactForm(data: unknown) {
 
 export async function bookMeeting(input: BookMeetingInput) {
   try {
-    await bookMeetingFlow(input);
-    return { success: true, message: 'Meeting booked! Check your email for the invite.' };
+    const result = await bookMeetingFlow(input);
+    if (!result.success) {
+      throw new Error(result.error || 'Failed to create calendar event.');
+    }
+    return { success: true, message: 'Meeting booked successfully.' };
   } catch (e: any) {
     console.error(e);
     return { success: false, message: e.message || 'Failed to book meeting.' };
+  }
+}
+
+export async function getAvailableSlots(date: Date): Promise<string[]> {
+  try {
+    const result = await getAvailableSlotsFlow({ date: date.toISOString() });
+    return result.slots;
+  } catch (e: any) {
+    console.error('Error fetching available slots:', e);
+    return [];
   }
 }
