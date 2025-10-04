@@ -10,7 +10,7 @@ import { z } from 'genkit';
 import { google } from 'googleapis';
 import {
   add,
-  eachMinute,
+  eachMinuteOfInterval,
   endOfDay,
   format,
   isAfter,
@@ -217,7 +217,7 @@ const getAvailableSlotsFlow = ai.defineFlow(
       const startTime = parse(start, 'HH:mm', selectedDate);
       const endTime = parse(end, 'HH:mm', selectedDate);
       
-      const potentialSlots = eachMinute(
+      const potentialSlots = eachMinuteOfInterval(
         { start: startTime, end: endTime },
         { step: MEETING_DURATION_MINUTES }
       );
