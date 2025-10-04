@@ -42,25 +42,25 @@ const MAX_BOOKING_DAYS = 21;
 // Schemas
 // //////////////////////////////////////////////////////////////////////////////
 
-export const BookMeetingInputSchema = z.object({
+const BookMeetingInputSchema = z.object({
   name: z.string().describe("The visitor's name."),
   email: z.string().email().describe("The visitor's email."),
   slot: z.date().describe('The chosen meeting time slot (ISO 8601).'),
 });
 export type BookMeetingInput = z.infer<typeof BookMeetingInputSchema>;
 
-export const BookMeetingOutputSchema = z.object({
+const BookMeetingOutputSchema = z.object({
   success: z.boolean(),
   error: z.string().optional(),
 });
 export type BookMeetingOutput = z.infer<typeof BookMeetingOutputSchema>;
 
-export const GetAvailableSlotsInputSchema = z.object({
+const GetAvailableSlotsInputSchema = z.object({
   date: z.string().describe('The date to check for availability (ISO 8601).'),
 });
 export type GetAvailableSlotsInput = z.infer<typeof GetAvailableSlotsInputSchema>;
 
-export const GetAvailableSlotsOutputSchema = z.object({
+const GetAvailableSlotsOutputSchema = z.object({
   slots: z.array(z.string()).describe('Array of available slot start times (ISO 8601).'),
 });
 export type GetAvailableSlotsOutput = z.infer<typeof GetAvailableSlotsOutputSchema>;
