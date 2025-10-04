@@ -19,6 +19,7 @@ import {
   parseISO,
   startOfDay,
 } from 'date-fns';
+import { toDate } from 'date-fns-tz';
 
 // //////////////////////////////////////////////////////////////////////////////
 // Admin Configuration
@@ -29,7 +30,12 @@ const TIME_ZONE = 'Asia/Kolkata'; // IMPORTANT: Set your timezone
 const AVAILABILITY = {
   // All times in 24-hour format, in the TIME_ZONE above.
   Monday: [{ start: '19:00', end: '20:30' }],
-  Wednesday: [{ start: '10:00', end: '12:00' }],
+  Tuesday: [{ start: '19:00', end: '20:30' }],
+  Friday: [{ start: '19:00', end: '20:30' }],
+  Wednesday: [],
+  Thursday: [],
+  Saturday: [],
+  Sunday: [],
   // Add other days as needed, e.g., 'Tuesday': [], 'Thursday': [...]
 };
 
@@ -47,23 +53,23 @@ const BookMeetingInputSchema = z.object({
   email: z.string().email().describe("The visitor's email."),
   slot: z.date().describe('The chosen meeting time slot (ISO 8601).'),
 });
-export type BookMeetingInput = z.infer<typeof BookMeetingInputSchema>;
+type BookMeetingInput = z.infer<typeof BookMeetingInputSchema>;
 
 const BookMeetingOutputSchema = z.object({
   success: z.boolean(),
   error: z.string().optional(),
 });
-export type BookMeetingOutput = z.infer<typeof BookMeetingOutputSchema>;
+type BookMeetingOutput = z.infer<typeof BookMeetingOutputSchema>;
 
 const GetAvailableSlotsInputSchema = z.object({
   date: z.string().describe('The date to check for availability (ISO 8601).'),
 });
-export type GetAvailableSlotsInput = z.infer<typeof GetAvailableSlotsInputSchema>;
+type GetAvailableSlotsInput = z.infer<typeof GetAvailableSlotsInputSchema>;
 
 const GetAvailableSlotsOutputSchema = z.object({
   slots: z.array(z.string()).describe('Array of available slot start times (ISO 8601).'),
 });
-export type GetAvailableSlotsOutput = z.infer<typeof GetAvailableSlotsOutputSchema>;
+type GetAvailableSlotsOutput = z.infer<typeof GetAvailableSlotsOutputSchema>;
 
 // //////////////////////////////////////////////////////////////////////////////
 // Google Calendar API Authentication
@@ -180,8 +186,11 @@ const getAvailableSlotsFlow = ai.defineFlow(
     if (!ADMIN_EMAIL) {
       throw new Error('Admin email is not configured.');
     }
-    const selectedDate = parseISO(date);
-    const dayOfWeek = format(selectedDate, 'EEEE') as keyof typeof AVAILABILITY;
+    
+    // Convert the incoming date string (from user's timezone) to a Date object in our target timezone
+    const selectedDateInTargetTz = toDate(date, { timeZone: TIME_ZONE });
+
+    const dayOfWeek = format(selectedDateInTargetTz, 'EEEE') as keyof typeof AVAILABILITY;
     const dayAvailability = AVAILABILITY[dayOfWeek] || [];
 
     if (dayAvailability.length === 0) {
@@ -191,8 +200,9 @@ const getAvailableSlotsFlow = ai.defineFlow(
     const auth = await getGoogleAuth();
     const calendar = google.calendar({ version: 'v3', auth });
     
-    const startOfSelectedDay = startOfDay(selectedDate);
-    const endOfSelectedDay = endOfDay(selectedDate);
+    // Use the date converted to the target timezone for start/end day calculations
+    const startOfSelectedDay = startOfDay(selectedDateInTargetTz);
+    const endOfSelectedDay = endOfDay(selectedDateInTargetTz);
 
     // Fetch busy times from Google Calendar
     const busyTimesResponse = await calendar.freebusy.query({
@@ -214,8 +224,9 @@ const getAvailableSlotsFlow = ai.defineFlow(
     const allPossibleSlots: Date[] = [];
 
     dayAvailability.forEach(({ start, end }) => {
-      const startTime = parse(start, 'HH:mm', selectedDate);
-      const endTime = parse(end, 'HH:mm', selectedDate);
+      // Create date objects from times in the context of the target timezone date
+      const startTime = parse(start, 'HH:mm', selectedDateInTargetTz);
+      const endTime = parse(end, 'HH:mm', selectedDateInTargetTz);
       
       const potentialSlots = eachMinuteOfInterval(
         { start: startTime, end: endTime },
@@ -230,6 +241,12 @@ const getAvailableSlotsFlow = ai.defineFlow(
 
       // Ensure slot is in the future and after minimum notice period
       if (isBefore(slotStart, minBookingTime)) {
+        return false;
+      }
+      
+      // Slot end should not be after the end of the defined availability
+      const lastAvailableTime = parse(dayAvailability[dayAvailability.length - 1].end, 'HH:mm', selectedDateInTargetTz);
+      if (isAfter(slotEnd, lastAvailableTime)) {
         return false;
       }
 
