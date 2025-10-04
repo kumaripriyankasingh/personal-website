@@ -8,7 +8,7 @@ import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { Linkedin, Twitter } from 'lucide-react';
+import { Github, Linkedin, Twitter } from 'lucide-react';
 
 export default function Home() {
   const aboutImage = PlaceHolderImages.find(p => p.id === 'about-portrait');
@@ -43,6 +43,11 @@ export default function Home() {
               <Button variant="ghost" size="icon" asChild>
                 <Link href="https://x.com/psingh_1610" target="_blank" aria-label="Twitter">
                   <Twitter className="h-5 w-5" />
+                </Link>
+              </Button>
+              <Button variant="ghost" size="icon" asChild>
+                <Link href="https://github.com/kumaripriyankasingh" target="_blank" aria-label="GitHub">
+                  <Github className="h-5 w-5" />
                 </Link>
               </Button>
             </div>
