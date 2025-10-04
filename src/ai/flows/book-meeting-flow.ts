@@ -15,7 +15,6 @@ import {
   format,
   isAfter,
   isBefore,
-  parse,
   parseISO,
   startOfDay,
   set,
@@ -32,9 +31,9 @@ const AVAILABILITY = {
   // All times in 24-hour format, in the TIME_ZONE above.
   Monday: [{ start: '19:00', end: '20:30' }],
   Tuesday: [{ start: '19:00', end: '20:30' }],
-  Friday: [{ start: '19:00', end: '20:30' }],
   Wednesday: [],
   Thursday: [],
+  Friday: [{ start: '19:00', end: '20:30' }],
   Saturday: [],
   Sunday: [],
   // Add other days as needed, e.g., 'Tuesday': [], 'Thursday': [...]
@@ -188,6 +187,7 @@ const getAvailableSlotsFlow = ai.defineFlow(
       throw new Error('Admin email is not configured.');
     }
     
+    // 1. Convert the incoming date string to a Date object in the target timezone
     const selectedDateInTargetTz = toDate(date, { timeZone: TIME_ZONE });
     const dayOfWeek = formatInTimeZone(selectedDateInTargetTz, TIME_ZONE, 'EEEE') as keyof typeof AVAILABILITY;
     const dayAvailability = AVAILABILITY[dayOfWeek] || [];
@@ -196,6 +196,7 @@ const getAvailableSlotsFlow = ai.defineFlow(
       return { slots: [] };
     }
     
+    // 2. Get busy times from Google Calendar for the selected day
     const auth = await getGoogleAuth();
     const calendar = google.calendar({ version: 'v3', auth });
     
@@ -211,39 +212,42 @@ const getAvailableSlotsFlow = ai.defineFlow(
       },
     });
 
+    // 3. Create buffered intervals for all busy slots
     const busySlots = busyTimesResponse.data.calendars?.primary.busy || [];
     const busyIntervals = busySlots.map(b => ({
       start: add(parseISO(b.start!), {minutes: -BUFFER_MINUTES}),
       end: add(parseISO(b.end!), {minutes: BUFFER_MINUTES}),
     }));
 
+    // 4. Set the earliest bookable time
     const minBookingTime = add(new Date(), { hours: MIN_NOTICE_HOURS });
     const allPossibleSlots: Date[] = [];
 
+    // 5. Generate all potential slots based on AVAILABILITY rules
     dayAvailability.forEach(({ start, end }) => {
       const [startHour, startMinute] = start.split(':').map(Number);
       const [endHour, endMinute] = end.split(':').map(Number);
 
-      let startTime = set(selectedDateInTargetTz, { hours: startHour, minutes: startMinute, seconds: 0, milliseconds: 0 });
-      let endTime = set(selectedDateInTargetTz, { hours: endHour, minutes: endMinute, seconds: 0, milliseconds: 0 });
-      
-      if (isAfter(startTime, endTime)) return;
+      const intervalStart = set(selectedDateInTargetTz, { hours: startHour, minutes: startMinute, seconds: 0, milliseconds: 0 });
+      const intervalEnd = set(selectedDateInTargetTz, { hours: endHour, minutes: endMinute, seconds: 0, milliseconds: 0 });
 
       const potentialSlots = eachMinuteOfInterval(
-        { start: startTime, end: add(endTime, { minutes: -MEETING_DURATION_MINUTES }) },
+        { start: intervalStart, end: add(intervalEnd, { minutes: -MEETING_DURATION_MINUTES }) },
         { step: MEETING_DURATION_MINUTES + BUFFER_MINUTES }
       );
-
       allPossibleSlots.push(...potentialSlots);
     });
     
+    // 6. Filter out slots that are unavailable
     const availableSlots = allPossibleSlots.filter(slotStart => {
       const slotEnd = add(slotStart, { minutes: MEETING_DURATION_MINUTES });
 
+      // Filter out slots that are too soon
       if (isBefore(slotStart, minBookingTime)) {
         return false;
       }
       
+      // Filter out slots that conflict with busy intervals
       const isBusy = busyIntervals.some(busy => 
         isAfter(slotEnd, busy.start) && isBefore(slotStart, busy.end)
       );
