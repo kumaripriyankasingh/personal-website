@@ -16,7 +16,7 @@ import {
   set,
   areIntervalsOverlapping,
 } from 'date-fns';
-import { toDate, formatInTimeZone, zonedTimeToUtc, utcToZonedTime } from 'date-fns-tz';
+import { toDate, formatInTimeZone, toZonedTime } from 'date-fns-tz';
 
 // //////////////////////////////////////////////////////////////////////////////
 // Admin Configuration
@@ -148,7 +148,7 @@ const bookMeetingFlow = ai.defineFlow(
       const auth = getGoogleAuthInstance();
       const calendar = google.calendar({ version: 'v3', auth });
 
-      const startTime = zonedTimeToUtc(input.slot, TIME_ZONE);
+      const startTime = toDate(input.slot, { timeZone: TIME_ZONE });
       const endTime = add(startTime, { minutes: MEETING_DURATION_MINUTES });
 
       const event = {
@@ -215,8 +215,8 @@ const getAvailableSlotsFlow = ai.defineFlow(
       
       const auth = getGoogleAuthInstance();
       const calendar = google.calendar({ version: 'v3', auth });
-
-      const startOfSelectedDay = zonedTimeToUtc(selectedDate, TIME_ZONE);
+      
+      const startOfSelectedDay = toDate(formatInTimeZone(selectedDate, TIME_ZONE, 'yyyy-MM-dd'), { timeZone: TIME_ZONE });
       const endOfSelectedDay = add(startOfSelectedDay, {days: 1});
       
       const busyTimesResponse = await calendar.freebusy.query({
@@ -245,8 +245,8 @@ const getAvailableSlotsFlow = ai.defineFlow(
         const [startHour, startMinute] = start.split(':').map(Number);
         const [endHour, endMinute] = end.split(':').map(Number);
 
-        let intervalStart = set(selectedDate, { hours: startHour, minutes: startMinute, seconds: 0, milliseconds: 0 });
-        const intervalEnd = set(selectedDate, { hours: endHour, minutes: endMinute, seconds: 0, milliseconds: 0 });
+        let intervalStart = set(startOfSelectedDay, { hours: startHour, minutes: startMinute, seconds: 0, milliseconds: 0 });
+        const intervalEnd = set(startOfSelectedDay, { hours: endHour, minutes: endMinute, seconds: 0, milliseconds: 0 });
         
         let currentSlot = intervalStart;
         while (isBefore(currentSlot, intervalEnd)) {
@@ -259,7 +259,7 @@ const getAvailableSlotsFlow = ai.defineFlow(
       });
 
       const availableSlots = potentialSlots.filter(slotStart => {
-        const slotStartInUTC = zonedTimeToUtc(slotStart, TIME_ZONE);
+        const slotStartInUTC = toDate(slotStart, { timeZone: TIME_ZONE });
         const slotEndInUTC = add(slotStartInUTC, { minutes: MEETING_DURATION_MINUTES });
 
         const isBeforeMin = isBefore(slotStartInUTC, minBookingTime);
@@ -270,7 +270,7 @@ const getAvailableSlotsFlow = ai.defineFlow(
         );
         
         return !isBeforeMin && !isAfterMax && !isBusy;
-      }).map(slot => utcToZonedTime(slot, TIME_ZONE)); // Convert back for client
+      }).map(slot => toZonedTime(slot, TIME_ZONE)); // Convert back for client
 
       const uniqueSlots = [...new Set(availableSlots.map(date => date.toISOString()))];
       
