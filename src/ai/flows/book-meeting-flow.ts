@@ -17,7 +17,6 @@ import {
   parseISO,
   startOfDay,
   set,
-  parse,
 } from 'date-fns';
 import { toDate, formatInTimeZone } from 'date-fns-tz';
 
@@ -214,12 +213,10 @@ const getAvailableSlotsFlow = ai.defineFlow(
     try {
         checkCalendarConfig();
 
-        // **FIX**: The client sends a UTC date string. Create a Date object representing the start of that day in UTC, then convert it to the target timezone.
         const selectedDateUTC = parseISO(date);
         const selectedDate = toDate(selectedDateUTC, { timeZone: TIME_ZONE });
 
         const dayOfWeek = formatInTimeZone(selectedDate, TIME_ZONE, 'EEEE') as keyof typeof AVAILABILITY;
-        const nowInTargetTz = toDate(new Date(), { timeZone: TIME_ZONE });
         
         const dayAvailability = AVAILABILITY[dayOfWeek] || [];
         if (dayAvailability.length === 0) {
@@ -242,7 +239,6 @@ const getAvailableSlotsFlow = ai.defineFlow(
         });
     } catch (e: any) {
         const errorMessage = handleGoogleApiError(e);
-        // This makes the error visible on the frontend during development
         throw new Error(`Failed to fetch availability: ${errorMessage}`);
     }
 
@@ -259,13 +255,14 @@ const getAvailableSlotsFlow = ai.defineFlow(
       const [endHour, endMinute] = end.split(':').map(Number);
 
       const intervalStart = set(startOfDay(selectedDate), { hours: startHour, minutes: startMinute });
+      // The end of the interval for generating slots should be the last possible START time.
       const intervalEnd = set(startOfDay(selectedDate), { hours: endHour, minutes: endMinute });
-
+      
       if (isBefore(intervalEnd, intervalStart)) return;
 
       const potentialSlots = eachMinuteOfInterval(
-        { start: intervalStart, end: add(intervalEnd, { minutes: -MEETING_DURATION_MINUTES }) },
-        { step: 15 } 
+        { start: intervalStart, end: intervalEnd },
+        { step: 15 } // Using a common step, e.g., 15 minutes
       );
       allPossibleSlots.push(...potentialSlots);
     });
@@ -277,15 +274,25 @@ const getAvailableSlotsFlow = ai.defineFlow(
     const availableSlots = allPossibleSlots.filter(slotStart => {
       const slotEnd = add(slotStart, { minutes: MEETING_DURATION_MINUTES });
       
-      if (isBefore(slotStart, minBookingTime) || isAfter(slotStart, maxBookingTime)) {
+      // Ensure the entire meeting slot is within the booking window
+      if (isBefore(slotStart, minBookingTime) || isAfter(slotEnd, maxBookingTime)) {
         return false;
       }
-      
+
+      // Check if the slot overlaps with any busy/buffered intervals
       const isBusy = busyIntervals.some(busy => 
         isAfter(slotEnd, busy.start) && isBefore(slotStart, busy.end)
       );
+      
+      // Check if the slot's end time exceeds the availability for the day
+      const dayAvailability = AVAILABILITY[formatInTimeZone(slotStart, TIME_ZONE, 'EEEE') as keyof typeof AVAILABILITY] || [];
+      const isWithinAvailability = dayAvailability.some(({start, end}) => {
+        const [endHour, endMinute] = end.split(':').map(Number);
+        const dayEnd = set(startOfDay(slotStart), { hours: endHour, minutes: endMinute });
+        return !isAfter(slotEnd, dayEnd);
+      });
 
-      return !isBusy;
+      return !isBusy && isWithinAvailability;
     });
 
     const uniqueSlots = [...new Set(availableSlots.map(date => date.toISOString()))];
