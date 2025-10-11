@@ -36,7 +36,10 @@ export function CalendarClient() {
     if (date) {
       setIsLoadingSlots(true);
       setSelectedSlot(null);
-      getAvailableSlots(date)
+      
+      const adjustedDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+      getAvailableSlots(adjustedDate)
         .then(slots => {
           setAvailableSlots(slots.map(s => new Date(s)));
           setIsLoadingSlots(false);
@@ -75,10 +78,11 @@ export function CalendarClient() {
       });
       setSelectedSlot(null);
       form.reset();
-      // Refetch slots to remove the booked one
+      
       if (date) {
         setIsLoadingSlots(true);
-        getAvailableSlots(date).then(slots => {
+        const adjustedDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        getAvailableSlots(adjustedDate).then(slots => {
           setAvailableSlots(slots.map(s => new Date(s)));
           setIsLoadingSlots(false);
         });

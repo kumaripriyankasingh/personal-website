@@ -10,22 +10,19 @@ import { z } from 'genkit';
 import { google, Auth } from 'googleapis'; // Import Auth
 import {
   add,
-  eachMinuteOfInterval,
-  endOfDay,
-  isAfter,
   isBefore,
+  isAfter,
   parseISO,
-  startOfDay,
   set,
   areIntervalsOverlapping,
 } from 'date-fns';
-import { toDate, formatInTimeZone } from 'date-fns-tz';
+import { toDate, formatInTimeZone, zonedTimeToUtc, utcToZonedTime } from 'date-fns-tz';
 
 // //////////////////////////////////////////////////////////////////////////////
 // Admin Configuration
 // //////////////////////////////////////////////////////////////////////////////
 
-const ADMIN_EMAIL = 'priyankasingh.136@gmail.com';
+const ADMIN_EMAIL = process.env.GOOGLE_CALENDAR_ADMIN_EMAIL;
 const TIME_ZONE = 'Asia/Kolkata'; // IMPORTANT: Set your timezone
 const AVAILABILITY = {
   // All times in 24-hour format, in the TIME_ZONE above.
@@ -36,7 +33,6 @@ const AVAILABILITY = {
   Friday: [{ start: '19:00', end: '20:30' }],
   Saturday: [],
   Sunday: [],
-  // Add other days as needed, e.g., 'Tuesday': [], 'Thursday': [...]
 };
 
 const MEETING_DURATION_MINUTES = 30;
@@ -91,7 +87,6 @@ function checkCalendarConfig() {
   }
 }
 
-// MODIFIED: Returns the GoogleAuth instance
 function getGoogleAuthInstance(): Auth.GoogleAuth {
   checkCalendarConfig();
   const auth = new google.auth.GoogleAuth({
@@ -101,14 +96,9 @@ function getGoogleAuthInstance(): Auth.GoogleAuth {
     },
     scopes: ['https://www.googleapis.com/auth/calendar'],
   });
-  return auth; // Return the instance
+  return auth;
 }
 
-/**
- * Handles Google API errors and provides more specific feedback.
- * @param error The error object from the Google API call.
- * @returns A formatted error message.
- */
 function handleGoogleApiError(error: any): string {
     if (error.code === 404) {
         return `Could not find the calendar. Ensure the GOOGLE_CALENDAR_ADMIN_EMAIL is correct and the calendar exists.`;
@@ -137,7 +127,7 @@ export async function getAvailableSlots(
   try {
     return await getAvailableSlotsFlow(input);
   } catch (error: any) {
-    // Catch errors thrown from the flow and format them
+    console.error('[getAvailableSlots] Error:', error.message);
     return { slots: [] };
   }
 }
@@ -154,11 +144,11 @@ const bookMeetingFlow = ai.defineFlow(
   },
   async (input) => {
     try {
-      checkCalendarConfig(); // This will throw if config is missing
-      const auth = getGoogleAuthInstance(); // MODIFIED: Get the instance
+      checkCalendarConfig();
+      const auth = getGoogleAuthInstance();
       const calendar = google.calendar({ version: 'v3', auth });
 
-      const startTime = input.slot;
+      const startTime = zonedTimeToUtc(input.slot, TIME_ZONE);
       const endTime = add(startTime, { minutes: MEETING_DURATION_MINUTES });
 
       const event = {
@@ -215,10 +205,10 @@ const getAvailableSlotsFlow = ai.defineFlow(
       checkCalendarConfig();
 
       const selectedDate = toDate(date, { timeZone: TIME_ZONE });
-
+      
       const dayOfWeek = formatInTimeZone(selectedDate, TIME_ZONE, 'EEEE') as keyof typeof AVAILABILITY;
       const dayAvailability = AVAILABILITY[dayOfWeek] || [];
-
+      
       if (dayAvailability.length === 0) {
         return { slots: [] };
       }
@@ -226,8 +216,8 @@ const getAvailableSlotsFlow = ai.defineFlow(
       const auth = getGoogleAuthInstance();
       const calendar = google.calendar({ version: 'v3', auth });
 
-      const startOfSelectedDay = startOfDay(selectedDate);
-      const endOfSelectedDay = endOfDay(selectedDate);
+      const startOfSelectedDay = zonedTimeToUtc(selectedDate, TIME_ZONE);
+      const endOfSelectedDay = add(startOfSelectedDay, {days: 1});
       
       const busyTimesResponse = await calendar.freebusy.query({
           requestBody: {
@@ -245,9 +235,9 @@ const getAvailableSlotsFlow = ai.defineFlow(
           end: add(parseISO(b.end!), { minutes: BUFFER_MINUTES }),
       }));
 
-      const nowInTargetTz = toDate(new Date(), { timeZone: TIME_ZONE });
-      const minBookingTime = add(nowInTargetTz, { hours: MIN_NOTICE_HOURS });
-      const maxBookingDate = add(startOfDay(nowInTargetTz), { days: MAX_BOOKING_DAYS });
+      const now = new Date();
+      const minBookingTime = add(now, { hours: MIN_NOTICE_HOURS });
+      const maxBookingDate = add(now, { days: MAX_BOOKING_DAYS });
       
       let potentialSlots: Date[] = [];
       
@@ -264,22 +254,23 @@ const getAvailableSlotsFlow = ai.defineFlow(
             if (!isAfter(slotEnd, intervalEnd)) {
                 potentialSlots.push(currentSlot);
             }
-            currentSlot = add(currentSlot, { minutes: 15 }); // Move to the next 15-min interval
+            currentSlot = add(currentSlot, { minutes: 15 });
         }
       });
-      
-      const availableSlots = potentialSlots.filter(slotStart => {
-        const slotEnd = add(slotStart, { minutes: MEETING_DURATION_MINUTES });
 
-        const isBeforeMin = isBefore(slotStart, minBookingTime);
-        const isAfterMax = isAfter(slotStart, maxBookingDate);
+      const availableSlots = potentialSlots.filter(slotStart => {
+        const slotStartInUTC = zonedTimeToUtc(slotStart, TIME_ZONE);
+        const slotEndInUTC = add(slotStartInUTC, { minutes: MEETING_DURATION_MINUTES });
+
+        const isBeforeMin = isBefore(slotStartInUTC, minBookingTime);
+        const isAfterMax = isAfter(slotStartInUTC, maxBookingDate);
         
         const isBusy = busyIntervals.some(busy =>
-            areIntervalsOverlapping({start: slotStart, end: slotEnd}, busy, {inclusive: false})
+            areIntervalsOverlapping({start: slotStartInUTC, end: slotEndInUTC}, {start: parseISO(busy.start!), end: parseISO(busy.end!)}, {inclusive: false})
         );
         
         return !isBeforeMin && !isAfterMax && !isBusy;
-      });
+      }).map(slot => utcToZonedTime(slot, TIME_ZONE)); // Convert back for client
 
       const uniqueSlots = [...new Set(availableSlots.map(date => date.toISOString()))];
       
