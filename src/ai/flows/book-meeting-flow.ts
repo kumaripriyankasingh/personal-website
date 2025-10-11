@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview A flow for booking a 30-minute Google Meet call.
@@ -209,13 +210,10 @@ const getAvailableSlotsFlow = ai.defineFlow(
     outputSchema: GetAvailableSlotsOutputSchema,
   },
   async ({ date }) => {
-    let busyTimesResponse;
     try {
         checkCalendarConfig();
 
-        const selectedDateUTC = parseISO(date);
-        const selectedDate = toDate(selectedDateUTC, { timeZone: TIME_ZONE });
-
+        const selectedDate = toDate(date, { timeZone: TIME_ZONE });
         const dayOfWeek = formatInTimeZone(selectedDate, TIME_ZONE, 'EEEE') as keyof typeof AVAILABILITY;
         
         const dayAvailability = AVAILABILITY[dayOfWeek] || [];
@@ -229,7 +227,7 @@ const getAvailableSlotsFlow = ai.defineFlow(
         const startOfSelectedDay = startOfDay(selectedDate);
         const endOfSelectedDay = endOfDay(selectedDate);
 
-        busyTimesResponse = await calendar.freebusy.query({
+        const busyTimesResponse = await calendar.freebusy.query({
             requestBody: {
             timeMin: startOfSelectedDay.toISOString(),
             timeMax: endOfSelectedDay.toISOString(),
@@ -237,66 +235,60 @@ const getAvailableSlotsFlow = ai.defineFlow(
             items: [{ id: ADMIN_EMAIL! }],
             },
         });
+
+        const busySlots = busyTimesResponse.data.calendars?.[ADMIN_EMAIL!]?.busy || [];
+        const busyIntervals = busySlots.map(b => ({
+            start: add(parseISO(b.start!), { minutes: -BUFFER_MINUTES }),
+            end: add(parseISO(b.end!), { minutes: BUFFER_MINUTES }),
+        }));
+        
+        const nowInTargetTz = toDate(new Date(), { timeZone: TIME_ZONE });
+        const minBookingTime = add(nowInTargetTz, { hours: MIN_NOTICE_HOURS });
+        const maxBookingDate = add(nowInTargetTz, { days: MAX_BOOKING_DAYS });
+
+        const potentialSlots: Date[] = [];
+
+        dayAvailability.forEach(({ start, end }) => {
+            const [startHour, startMinute] = start.split(':').map(Number);
+            const [endHour, endMinute] = end.split(':').map(Number);
+
+            let intervalStart = set(startOfDay(selectedDate), { hours: startHour, minutes: startMinute });
+            const intervalEnd = set(startOfDay(selectedDate), { hours: endHour, minutes: endMinute });
+
+            while(isBefore(add(intervalStart, { minutes: MEETING_DURATION_MINUTES }), add(intervalEnd, {minutes: 1}))){
+                potentialSlots.push(intervalStart);
+                intervalStart = add(intervalStart, { minutes: 15 }); // Using a 15-minute step
+            }
+        });
+        
+        const availableSlots = potentialSlots.filter(slotStart => {
+            const slotEnd = add(slotStart, { minutes: MEETING_DURATION_MINUTES });
+
+            // 1. Is the slot in the future and within the booking window?
+            if (isBefore(slotStart, minBookingTime) || isAfter(slotStart, maxBookingDate)) {
+                return false;
+            }
+
+            // 2. Does the slot overlap with any busy/buffered intervals?
+            const isBusy = busyIntervals.some(busy => 
+                isAfter(slotEnd, busy.start) && isBefore(slotStart, busy.end)
+            );
+
+            if(isBusy) return false;
+
+            return true;
+        });
+
+        const uniqueSlots = [...new Set(availableSlots.map(date => date.toISOString()))];
+        
+        return { slots: uniqueSlots.sort() };
+
     } catch (e: any) {
         const errorMessage = handleGoogleApiError(e);
         throw new Error(`Failed to fetch availability: ${errorMessage}`);
     }
-
-    const busySlots = busyTimesResponse.data.calendars?.[ADMIN_EMAIL!]?.busy || [];
-    const busyIntervals = busySlots.map(b => ({
-      start: add(parseISO(b.start!), { minutes: -BUFFER_MINUTES }),
-      end: add(parseISO(b.end!), { minutes: BUFFER_MINUTES }),
-    }));
-
-    const allPossibleSlots: Date[] = [];
-    
-    dayAvailability.forEach(({ start, end }) => {
-      const [startHour, startMinute] = start.split(':').map(Number);
-      const [endHour, endMinute] = end.split(':').map(Number);
-
-      const intervalStart = set(startOfDay(selectedDate), { hours: startHour, minutes: startMinute });
-      // The end of the interval for generating slots should be the last possible START time.
-      const intervalEnd = set(startOfDay(selectedDate), { hours: endHour, minutes: endMinute });
-      
-      if (isBefore(intervalEnd, intervalStart)) return;
-
-      const potentialSlots = eachMinuteOfInterval(
-        { start: intervalStart, end: intervalEnd },
-        { step: 15 } // Using a common step, e.g., 15 minutes
-      );
-      allPossibleSlots.push(...potentialSlots);
-    });
-
-    const nowInTargetTz = toDate(new Date(), { timeZone: TIME_ZONE });
-    const minBookingTime = add(nowInTargetTz, { hours: MIN_NOTICE_HOURS });
-    const maxBookingTime = endOfDay(add(nowInTargetTz, { days: MAX_BOOKING_DAYS }));
-    
-    const availableSlots = allPossibleSlots.filter(slotStart => {
-      const slotEnd = add(slotStart, { minutes: MEETING_DURATION_MINUTES });
-      
-      // Ensure the entire meeting slot is within the booking window
-      if (isBefore(slotStart, minBookingTime) || isAfter(slotEnd, maxBookingTime)) {
-        return false;
-      }
-
-      // Check if the slot overlaps with any busy/buffered intervals
-      const isBusy = busyIntervals.some(busy => 
-        isAfter(slotEnd, busy.start) && isBefore(slotStart, busy.end)
-      );
-      
-      // Check if the slot's end time exceeds the availability for the day
-      const dayAvailability = AVAILABILITY[formatInTimeZone(slotStart, TIME_ZONE, 'EEEE') as keyof typeof AVAILABILITY] || [];
-      const isWithinAvailability = dayAvailability.some(({start, end}) => {
-        const [endHour, endMinute] = end.split(':').map(Number);
-        const dayEnd = set(startOfDay(slotStart), { hours: endHour, minutes: endMinute });
-        return !isAfter(slotEnd, dayEnd);
-      });
-
-      return !isBusy && isWithinAvailability;
-    });
-
-    const uniqueSlots = [...new Set(availableSlots.map(date => date.toISOString()))];
-    
-    return { slots: uniqueSlots.sort() };
   }
 );
+
+
+    
