@@ -25,7 +25,7 @@ import { toDate, formatInTimeZone, zonedTimeToUtc } from 'date-fns-tz';
 // Admin Configuration
 // //////////////////////////////////////////////////////////////////////////////
 
-const ADMIN_EMAIL = process.env.GOOGLE_CALENDAR_ADMIN_EMAIL;
+const ADMIN_EMAIL = 'priyankasingh.136@gmail.com';
 const TIME_ZONE = 'Asia/Kolkata'; // IMPORTANT: Set your timezone
 const AVAILABILITY = {
   // All times in 24-hour format, in the TIME_ZONE above.
@@ -214,8 +214,7 @@ const getAvailableSlotsFlow = ai.defineFlow(
     try {
       checkCalendarConfig();
 
-      const selectedDateISO = date.substring(0, 10); // 'YYYY-MM-DD'
-      const selectedDate = zonedTimeToUtc(`${selectedDateISO}T00:00:00`, TIME_ZONE);
+      const selectedDate = toDate(date, { timeZone: TIME_ZONE });
 
       const dayOfWeek = formatInTimeZone(selectedDate, TIME_ZONE, 'EEEE') as keyof typeof AVAILABILITY;
       const dayAvailability = AVAILABILITY[dayOfWeek] || [];
@@ -250,7 +249,7 @@ const getAvailableSlotsFlow = ai.defineFlow(
       const minBookingTime = add(nowInTargetTz, { hours: MIN_NOTICE_HOURS });
       const maxBookingDate = add(startOfDay(nowInTargetTz), { days: MAX_BOOKING_DAYS });
       
-      const potentialSlots: Date[] = [];
+      let potentialSlots: Date[] = [];
       
       dayAvailability.forEach(({ start, end }) => {
         const [startHour, startMinute] = start.split(':').map(Number);
@@ -258,16 +257,14 @@ const getAvailableSlotsFlow = ai.defineFlow(
 
         let intervalStart = set(selectedDate, { hours: startHour, minutes: startMinute, seconds: 0, milliseconds: 0 });
         const intervalEnd = set(selectedDate, { hours: endHour, minutes: endMinute, seconds: 0, milliseconds: 0 });
-
-        const slotStep = 15;
+        
         let currentSlot = intervalStart;
-
         while (isBefore(currentSlot, intervalEnd)) {
             const slotEnd = add(currentSlot, { minutes: MEETING_DURATION_MINUTES });
             if (!isAfter(slotEnd, intervalEnd)) {
                 potentialSlots.push(currentSlot);
             }
-            currentSlot = add(currentSlot, { minutes: slotStep });
+            currentSlot = add(currentSlot, { minutes: 15 }); // Move to the next 15-min interval
         }
       });
       
@@ -276,6 +273,7 @@ const getAvailableSlotsFlow = ai.defineFlow(
 
         const isBeforeMin = isBefore(slotStart, minBookingTime);
         const isAfterMax = isAfter(slotStart, maxBookingDate);
+        
         const isBusy = busyIntervals.some(busy =>
             areIntervalsOverlapping({start: slotStart, end: slotEnd}, busy, {inclusive: false})
         );
