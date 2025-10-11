@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Menu, Rss } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from './ui/button';
-import { Sheet, SheetContent, SheetTrigger } from './ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from './ui/sheet';
 import { cn } from '@/lib/utils';
 import { usePathname } from 'next/navigation';
 
@@ -59,10 +59,14 @@ export function Header() {
               </Button>
             </SheetTrigger>
             <SheetContent side="left">
+              <SheetHeader>
+                <SheetTitle>
+                  <Link href="/" onClick={() => setIsOpen(false)}>
+                    Priyanka Singh
+                  </Link>
+                </SheetTitle>
+              </SheetHeader>
               <div className="flex flex-col space-y-4 pt-6">
-                <Link href="/" className="font-bold" onClick={() => setIsOpen(false)}>
-                  Priyanka Singh
-                </Link>
                 <nav className="flex flex-col space-y-3">
                   {navLinks.map(({ href, label }) => (
                     <Link
