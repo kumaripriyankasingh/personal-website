@@ -19,7 +19,7 @@ import {
   set,
   areIntervalsOverlapping,
 } from 'date-fns';
-import { toDate, formatInTimeZone, zonedTimeToUtc } from 'date-fns-tz';
+import { toDate, formatInTimeZone } from 'date-fns-tz';
 
 // //////////////////////////////////////////////////////////////////////////////
 // Admin Configuration
