@@ -12,7 +12,7 @@ export interface Post {
   imageHint: string;
 }
 
-const postsDirectory = path.join(process.cwd(), 'src/posts');
+const postsDirectory = path.join(process.cwd(), 'src/blogs');
 
 export function getPostBySlug(slug: string): Post {
   const realSlug = slug.replace(/\.md$/, '');
