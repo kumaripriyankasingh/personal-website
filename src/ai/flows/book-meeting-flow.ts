@@ -204,9 +204,10 @@ const getAvailableSlotsFlow = ai.defineFlow(
     try {
       checkCalendarConfig();
 
-      const selectedDate = toDate(date, { timeZone: TIME_ZONE });
+      const selectedDateInUTC = parseISO(date);
+      const selectedDateInTargetTimezone = toZonedTime(selectedDateInUTC, TIME_ZONE);
       
-      const dayOfWeek = formatInTimeZone(selectedDate, TIME_ZONE, 'EEEE') as keyof typeof AVAILABILITY;
+      const dayOfWeek = formatInTimeZone(selectedDateInTargetTimezone, TIME_ZONE, 'EEEE') as keyof typeof AVAILABILITY;
       const dayAvailability = AVAILABILITY[dayOfWeek] || [];
       
       if (dayAvailability.length === 0) {
@@ -216,7 +217,7 @@ const getAvailableSlotsFlow = ai.defineFlow(
       const auth = getGoogleAuthInstance();
       const calendar = google.calendar({ version: 'v3', auth });
       
-      const startOfSelectedDay = toDate(formatInTimeZone(selectedDate, TIME_ZONE, 'yyyy-MM-dd'), { timeZone: TIME_ZONE });
+      const startOfSelectedDay = toDate(formatInTimeZone(selectedDateInTargetTimezone, TIME_ZONE, 'yyyy-MM-dd'), { timeZone: TIME_ZONE });
       const endOfSelectedDay = add(startOfSelectedDay, {days: 1});
       
       const busyTimesResponse = await calendar.freebusy.query({
@@ -259,18 +260,18 @@ const getAvailableSlotsFlow = ai.defineFlow(
       });
 
       const availableSlots = potentialSlots.filter(slotStart => {
-        const slotStartInUTC = toDate(slotStart, { timeZone: TIME_ZONE });
+        const slotStartInUTC = toDate(slotStart, { timeZone: 'UTC' });
         const slotEndInUTC = add(slotStartInUTC, { minutes: MEETING_DURATION_MINUTES });
-
+        
         const isBeforeMin = isBefore(slotStartInUTC, minBookingTime);
         const isAfterMax = isAfter(slotStartInUTC, maxBookingDate);
         
         const isBusy = busyIntervals.some(busy =>
-            areIntervalsOverlapping({start: slotStartInUTC, end: slotEndInUTC}, {start: parseISO(busy.start!), end: parseISO(busy.end!)}, {inclusive: false})
+            areIntervalsOverlapping({start: slotStartInUTC, end: slotEndInUTC}, {start: busy.start, end: busy.end}, {inclusive: false})
         );
         
         return !isBeforeMin && !isAfterMax && !isBusy;
-      }).map(slot => toZonedTime(slot, TIME_ZONE)); // Convert back for client
+      });
 
       const uniqueSlots = [...new Set(availableSlots.map(date => date.toISOString()))];
       
