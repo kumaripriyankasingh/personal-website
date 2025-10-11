@@ -253,13 +253,11 @@ const getAvailableSlotsFlow = ai.defineFlow(
             const [startHour, startMinute] = start.split(':').map(Number);
             const [endHour, endMinute] = end.split(':').map(Number);
 
-            let intervalStart = set(selectedDate, { hours: startHour, minutes: startMinute });
-            const intervalEnd = set(selectedDate, { hours: endHour, minutes: endMinute });
+            let intervalStart = set(selectedDate, { hours: startHour, minutes: startMinute, seconds: 0, milliseconds: 0 });
+            const intervalEnd = set(selectedDate, { hours: endHour, minutes: endMinute, seconds: 0, milliseconds: 0 });
 
-            // Keep adding slots until the start of the next slot is past the available window
-            while(isBefore(intervalStart, intervalEnd)) {
+            while (isBefore(intervalStart, intervalEnd)) {
                 const slotEnd = add(intervalStart, { minutes: MEETING_DURATION_MINUTES });
-                // Only add the slot if it *ends* within the availability window
                 if (!isAfter(slotEnd, intervalEnd)) {
                     potentialSlots.push(intervalStart);
                 }
