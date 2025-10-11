@@ -5,6 +5,7 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import ReactMarkdown from 'react-markdown';
 
 type Props = {
   params: { slug: string };
@@ -58,10 +59,8 @@ export default function BlogPostPage({ params }: Props) {
             Published on {format(new Date(post.date), 'MMMM d, yyyy')}
           </p>
         </header>
-        <div className="space-y-6 text-lg leading-relaxed text-foreground/90">
-          {post.content.split('\n\n').map((paragraph, index) => (
-            <p key={index}>{paragraph}</p>
-          ))}
+        <div className="prose prose-lg dark:prose-invert prose-p:leading-relaxed prose-headings:font-headline prose-headings:text-primary prose-a:text-accent hover:prose-a:underline prose-strong:text-primary">
+          <ReactMarkdown>{post.content}</ReactMarkdown>
         </div>
       </article>
     </div>
