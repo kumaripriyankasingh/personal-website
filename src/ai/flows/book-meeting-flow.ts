@@ -18,6 +18,7 @@ import {
   parseISO,
   startOfDay,
   set,
+  areIntervalsOverlapping,
 } from 'date-fns';
 import { toDate, formatInTimeZone } from 'date-fns-tz';
 
@@ -247,16 +248,21 @@ const getAvailableSlotsFlow = ai.defineFlow(
         const maxBookingDate = add(nowInTargetTz, { days: MAX_BOOKING_DAYS });
 
         const potentialSlots: Date[] = [];
-
+        
         dayAvailability.forEach(({ start, end }) => {
             const [startHour, startMinute] = start.split(':').map(Number);
             const [endHour, endMinute] = end.split(':').map(Number);
 
-            let intervalStart = set(startOfDay(selectedDate), { hours: startHour, minutes: startMinute });
-            const intervalEnd = set(startOfDay(selectedDate), { hours: endHour, minutes: endMinute });
+            let intervalStart = set(selectedDate, { hours: startHour, minutes: startMinute });
+            const intervalEnd = set(selectedDate, { hours: endHour, minutes: endMinute });
 
-            while(isBefore(add(intervalStart, { minutes: MEETING_DURATION_MINUTES }), add(intervalEnd, {minutes: 1}))){
-                potentialSlots.push(intervalStart);
+            // Keep adding slots until the start of the next slot is past the available window
+            while(isBefore(intervalStart, intervalEnd)) {
+                const slotEnd = add(intervalStart, { minutes: MEETING_DURATION_MINUTES });
+                // Only add the slot if it *ends* within the availability window
+                if (!isAfter(slotEnd, intervalEnd)) {
+                    potentialSlots.push(intervalStart);
+                }
                 intervalStart = add(intervalStart, { minutes: 15 }); // Using a 15-minute step
             }
         });
@@ -271,7 +277,7 @@ const getAvailableSlotsFlow = ai.defineFlow(
 
             // 2. Does the slot overlap with any busy/buffered intervals?
             const isBusy = busyIntervals.some(busy => 
-                isAfter(slotEnd, busy.start) && isBefore(slotStart, busy.end)
+                areIntervalsOverlapping({start: slotStart, end: slotEnd}, busy, {inclusive: false})
             );
 
             if(isBusy) return false;
@@ -289,6 +295,3 @@ const getAvailableSlotsFlow = ai.defineFlow(
     }
   }
 );
-
-
-    
