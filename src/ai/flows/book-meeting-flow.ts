@@ -12,12 +12,12 @@ import {
   add,
   eachMinuteOfInterval,
   endOfDay,
-  format,
   isAfter,
   isBefore,
   parseISO,
   startOfDay,
   set,
+  parse,
 } from 'date-fns';
 import { toDate, formatInTimeZone } from 'date-fns-tz';
 
@@ -214,11 +214,13 @@ const getAvailableSlotsFlow = ai.defineFlow(
     try {
         checkCalendarConfig();
 
-        const selectedDate = toDate(date, { timeZone: TIME_ZONE });
-        const dayOfWeek = formatInTimeZone(selectedDate, TIME_ZONE, 'EEEE') as keyof typeof AVAILABILITY;
-        const nowInTargetTz = toDate(new Date().toISOString(), { timeZone: TIME_ZONE });
-        const minBookingTime = add(nowInTargetTz, { hours: MIN_NOTICE_HOURS });
+        // **FIX**: The client sends a UTC date string. Create a Date object representing the start of that day in UTC, then convert it to the target timezone.
+        const selectedDateUTC = parseISO(date);
+        const selectedDate = toDate(selectedDateUTC, { timeZone: TIME_ZONE });
 
+        const dayOfWeek = formatInTimeZone(selectedDate, TIME_ZONE, 'EEEE') as keyof typeof AVAILABILITY;
+        const nowInTargetTz = toDate(new Date(), { timeZone: TIME_ZONE });
+        
         const dayAvailability = AVAILABILITY[dayOfWeek] || [];
         if (dayAvailability.length === 0) {
             return { slots: [] };
@@ -251,14 +253,13 @@ const getAvailableSlotsFlow = ai.defineFlow(
     }));
 
     const allPossibleSlots: Date[] = [];
-    const selectedDateTz = toDate(date, { timeZone: TIME_ZONE });
     
     dayAvailability.forEach(({ start, end }) => {
       const [startHour, startMinute] = start.split(':').map(Number);
       const [endHour, endMinute] = end.split(':').map(Number);
 
-      const intervalStart = set(selectedDateTz, { hours: startHour, minutes: startMinute, seconds: 0, milliseconds: 0 });
-      const intervalEnd = set(selectedDateTz, { hours: endHour, minutes: endMinute, seconds: 0, milliseconds: 0 });
+      const intervalStart = set(startOfDay(selectedDate), { hours: startHour, minutes: startMinute });
+      const intervalEnd = set(startOfDay(selectedDate), { hours: endHour, minutes: endMinute });
 
       if (isBefore(intervalEnd, intervalStart)) return;
 
@@ -269,10 +270,10 @@ const getAvailableSlotsFlow = ai.defineFlow(
       allPossibleSlots.push(...potentialSlots);
     });
 
-    const nowInTargetTz = toDate(new Date().toISOString(), { timeZone: TIME_ZONE });
+    const nowInTargetTz = toDate(new Date(), { timeZone: TIME_ZONE });
     const minBookingTime = add(nowInTargetTz, { hours: MIN_NOTICE_HOURS });
-    const maxBookingTime = add(nowInTargetTz, { days: MAX_BOOKING_DAYS });
-
+    const maxBookingTime = endOfDay(add(nowInTargetTz, { days: MAX_BOOKING_DAYS }));
+    
     const availableSlots = allPossibleSlots.filter(slotStart => {
       const slotEnd = add(slotStart, { minutes: MEETING_DURATION_MINUTES });
       
