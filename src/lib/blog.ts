@@ -15,11 +15,11 @@ export interface Post {
   category: PostCategory;
 }
 
-const postsDirectory = path.join(process.cwd(), 'src/blogs');
+const contentDirectory = path.join(process.cwd(), 'src');
 
 export function getPostBySlug(slug: string, category: PostCategory): Post | undefined {
   const realSlug = slug.replace(/\.md$/, '');
-  const fullPath = path.join(postsDirectory, category, `${realSlug}.md`);
+  const fullPath = path.join(contentDirectory, category, `${realSlug}.md`);
   
   if (!fs.existsSync(fullPath)) {
     return undefined;
@@ -41,7 +41,7 @@ export function getPostBySlug(slug: string, category: PostCategory): Post | unde
 }
 
 export function getAllPosts(category: PostCategory): Post[] {
-  const categoryDirectory = path.join(postsDirectory, category);
+  const categoryDirectory = path.join(contentDirectory, category);
   
   if (!fs.existsSync(categoryDirectory)) {
     return [];
@@ -57,7 +57,7 @@ export function getAllPosts(category: PostCategory): Post[] {
 }
 
 export function getAllPostSlugs(category: PostCategory): { slug: string }[] {
-    const categoryDirectory = path.join(postsDirectory, category);
+    const categoryDirectory = path.join(contentDirectory, category);
     
     if (!fs.existsSync(categoryDirectory)) {
         return [];
