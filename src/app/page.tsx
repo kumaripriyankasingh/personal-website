@@ -12,7 +12,11 @@ import { Github, Linkedin, Twitter } from 'lucide-react';
 
 export default function Home() {
   const aboutImage = PlaceHolderImages.find(p => p.id === 'about-portrait');
-  const latestPosts = getAllPosts('tech').slice(0, 2);
+  const latestTechPosts = getAllPosts('tech');
+  const latestLifePosts = getAllPosts('life-musings');
+  const latestPosts = [...latestTechPosts, ...latestLifePosts]
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, 2);
   const featuredQuotes = getAllQuotes().slice(0, 2);
 
   return (
@@ -73,11 +77,11 @@ export default function Home() {
 
         <div>
           <h2 className="text-3xl font-bold tracking-tight text-primary font-headline mb-8 text-center sm:text-left">
-            Latest Tech Posts
+            Latest Posts
           </h2>
           <div className="space-y-8">
             {latestPosts.map(post => (
-              <Link href={`/tech/${post.slug}`} key={post.slug} className="group block">
+              <Link href={`/${post.category}/${post.slug}`} key={post.slug} className="group block">
                 <Card className="transition-all duration-300 ease-in-out group-hover:shadow-lg group-hover:border-accent">
                   <CardContent className="p-6">
                     <p className="text-sm text-muted-foreground">{format(new Date(post.date), 'MMMM d, yyyy')}</p>
