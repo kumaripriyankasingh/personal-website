@@ -2,7 +2,7 @@
 title: 'God Fearing or God Loving?'
 date: '2024-07-29'
 excerpt: 'A reflection on whether true devotion is found in rituals or in our actions towards one another, especially during the festival season.'
-image: 'https://media.istockphoto.com/id/1127245421/photo/woman-hands-praying-for-blessing-from-god-on-sunset-background.jpg?s=2048x2048&w=is&k=20&c=kdXM6Dv5cqxsRASB6aaFho_lAFFBpp0uj-vsQXbqK3c='
+image: 'https://firebasestorage.googleapis.com/v0/b/priyankasinh-test.firebasestorage.app/o/god-fearing-or-god-loving.webp?alt=media'
 imageHint: 'praying hands sunset'
 ---
 
