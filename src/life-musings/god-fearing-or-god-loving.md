@@ -2,8 +2,8 @@
 title: 'God Fearing or God Loving?'
 date: '2024-07-29'
 excerpt: 'A reflection on whether true devotion is found in rituals or in our actions towards one another, especially during the festival season.'
-image: 'https://picsum.photos/seed/light/1200/800'
-imageHint: 'spiritual light'
+image: 'https://media.istockphoto.com/id/1127245421/photo/woman-hands-praying-for-blessing-from-god-on-sunset-background.jpg?s=2048x2048&w=is&k=20&c=kdXM6Dv5cqxsRASB6aaFho_lAFFBpp0uj-vsQXbqK3c='
+imageHint: 'praying hands sunset'
 ---
 
 India is currently wrapped in the colors, sounds, and vibrant energy of festival season. As streets fill with people participating in various rituals and ceremonies, there’s a clear display of devotion and an aim to please God. However, as I observe these practices unfold, I can’t help but ponder: Is this the only way to connect with the divine?
