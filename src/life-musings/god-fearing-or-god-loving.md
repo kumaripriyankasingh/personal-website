@@ -2,7 +2,7 @@
 title: 'God Fearing or God Loving?'
 date: '2024-07-29'
 excerpt: 'A reflection on whether true devotion is found in rituals or in our actions towards one another, especially during the festival season.'
-image: 'https://picsum.photos/seed/post4/1200/800'
+image: 'https://picsum.photos/seed/light/1200/800'
 imageHint: 'spiritual light'
 ---
 
