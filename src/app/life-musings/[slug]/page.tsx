@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import ReactMarkdown from 'react-markdown';
+import Image from 'next/image';
 
 type Props = {
   params: { slug: string };
@@ -23,6 +24,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: post.title,
     description: post.excerpt,
+    openGraph: {
+      images: [
+        {
+          url: post.image,
+        },
+      ],
+    },
   };
 }
 
@@ -56,6 +64,20 @@ export default function LifeMusingsPostPage({ params }: Props) {
             Published on {format(new Date(post.date), 'MMMM d, yyyy')}
           </p>
         </header>
+
+        {post.image && (
+          <div className="mb-8 rounded-lg overflow-hidden shadow-lg aspect-video relative">
+            <Image
+              src={post.image}
+              alt={post.title}
+              fill
+              className="object-cover"
+              data-ai-hint={post.imageHint}
+              priority
+            />
+          </div>
+        )}
+
         <div className="prose prose-lg dark:prose-invert prose-p:leading-relaxed prose-headings:font-headline prose-headings:text-primary prose-a:text-accent hover:prose-a:underline prose-strong:text-primary">
           <ReactMarkdown>{post.content}</ReactMarkdown>
         </div>
