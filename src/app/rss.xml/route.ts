@@ -22,7 +22,10 @@ function escapeXml(unsafe: string): string {
 }
 
 export async function GET() {
-  const posts = getAllPosts();
+  const techPosts = getAllPosts('tech');
+  const lifePosts = getAllPosts('life-musings');
+  const allPosts = [...techPosts, ...lifePosts].sort((post1, post2) => (post1.date > post2.date ? -1 : 1));
+
   const rssFeed = `
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
@@ -32,15 +35,16 @@ export async function GET() {
     <language>en-us</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
     <atom:link href="${URL}/rss.xml" rel="self" type="application/rss+xml" />
-    ${posts
+    ${allPosts
       .map(post => {
+        const postUrl = `${URL}/${post.category}/${post.slug}`;
         return `
       <item>
         <title>${escapeXml(post.title)}</title>
-        <link>${URL}/blog/${post.slug}</link>
+        <link>${postUrl}</link>
         <description>${escapeXml(post.excerpt)}</description>
         <pubDate>${new Date(post.date).toUTCString()}</pubDate>
-        <guid>${URL}/blog/${post.slug}</guid>
+        <guid>${postUrl}</guid>
       </item>
     `;
       })

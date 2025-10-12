@@ -4,13 +4,20 @@ import Link from 'next/link';
 import { Menu, Rss } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from './ui/button';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from './ui/sheet';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from './ui/sheet';
 import { cn } from '@/lib/utils';
 import { usePathname } from 'next/navigation';
 
 const navLinks = [
   { href: '/', label: 'About' },
-  { href: '/blog', label: 'Blog' },
+  { href: '/tech', label: 'Tech' },
+  { href: '/life-musings', label: 'Life & Musings' },
   { href: '/quotes', label: 'Quotes' },
   { href: '/contact', label: 'Contact' },
 ];
@@ -33,7 +40,7 @@ export function Header() {
                 href={href}
                 className={cn(
                   'transition-colors hover:text-foreground/80',
-                  pathname === href ? 'text-foreground' : 'text-foreground/60'
+                  pathname.startsWith(href) && href !== '/' || (pathname === '/' && href === '/') ? 'text-foreground' : 'text-foreground/60'
                 )}
               >
                 {label}
@@ -58,7 +65,7 @@ export function Header() {
               </Button>
             </SheetTrigger>
             <SheetContent side="left">
-              <SheetHeader>
+              <SheetHeader className="border-b pb-4">
                 <SheetTitle>
                   <Link href="/" onClick={() => setIsOpen(false)}>
                     Priyanka Singh
@@ -74,7 +81,7 @@ export function Header() {
                       onClick={() => setIsOpen(false)}
                       className={cn(
                         'transition-colors hover:text-foreground',
-                        pathname === href ? 'text-foreground' : 'text-muted-foreground'
+                         pathname.startsWith(href) && href !== '/' || (pathname === '/' && href === '/') ? 'text-foreground' : 'text-muted-foreground'
                       )}
                     >
                       {label}
