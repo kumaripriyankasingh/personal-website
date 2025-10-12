@@ -27,7 +27,7 @@ export default function Home() {
             <div className="text-lg text-muted-foreground space-y-4">
               <p>Hello and Welcome!</p>
               <p>
-                I'm a Software Engineer at Google with a deep passion for System Architecture.
+                I'm a Technologist with a soul.
               </p>
               <p>
                 Professionally, I build and scale complex systems. Personally, I'm driven by an insatiable curiosity and the belief that there's always something new to learn.

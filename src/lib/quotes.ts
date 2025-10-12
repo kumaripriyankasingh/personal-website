@@ -5,6 +5,22 @@ export interface Quote {
   
   const quotes: Quote[] = [
     {
+      text: 'Nothing is as good or as bad as it seems.',
+      author: 'Morgan Housel',
+    },
+    {
+      text: 'Without Music, life would be a mistake.',
+      author: 'Friedrich Nietzsche',
+    },
+    {
+      text: 'A friend is someone who knows all about you and still loves you.',
+      author: 'Elbert Hubbard',
+    },
+    {
+      text: 'There is never a time or place for true love. It happens accidentally, in a heartbeat, in a single flashing, throbbing moment.',
+      author: 'Sarah Dessen',
+    },
+    {
       text: 'The most impressive people I know are not defined by their success; they\'re defined by their failures and how they overcame them.',
       author: 'Ed Catmull',
     },
@@ -13,13 +29,33 @@ export interface Quote {
       author: 'Henry David Thoreau',
     },
     {
-      text: 'It is not the critic who counts; not the man who points out how the strong man stumbles, or where the doer of deeds could have done them better. The credit belongs to the man who is actually in the arena, whose face is marred by dust and sweat and blood; who strives valiantly; who errs, who comes short again and again, because there is no effort without error and shortcoming; but who does actually strive to do the deeds; who knows great enthusiasms, the great devotions; who spends himself in a worthy cause; who at the best knows in the end the triumph of high achievement, and who at the worst, if he fails, at least fails while daring greatly, so that his place shall never be with those cold and timid souls who neither know victory nor defeat.',
-      author: 'Theodore Roosevelt',
-    },
-    {
         text: 'The reasonable man adapts himself to the world: the unreasonable one persists in trying to adapt the world to himself. Therefore all progress depends on the unreasonable man.',
         author: 'George Bernard Shaw'
-    }
+    },
+    {
+        text: 'Love all, trust a few, Do wrong to none.',
+        author: 'William Shakespeare'
+    },
+    {
+      text: 'Always forgive your enemies; nothing annoys them so much.',
+      author: 'Oscar Wilde'
+    },
+    {
+      text: 'I am so clever that sometimes I don\'t understand a single word of what I am saying.',
+      author: 'Oscar Wilde'
+    },
+    {
+      text: 'Controlling your time is the highest dividend money pays.',
+      author: 'Morgan Housel'
+    },
+    {
+      text: 'There is your truth and there is my truth. As for the universal truth, it does not exist.',
+      author: 'Amish tripathi'
+    },
+    {
+      text: 'The opposite of love is not hate. Hate is just love gone bad. The actual opposite of love is apathy. When you don\'t care a damn as to what happens to the other person.',
+      author: 'Amish tripathi'
+    }  
   ];
   
   export function getAllQuotes(): Quote[] {
