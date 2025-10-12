@@ -1,6 +1,6 @@
 ---
 title: 'God Fearing or God Loving?'
-date: '2024-07-29'
+date: '2025-10-10'
 excerpt: 'A reflection on whether true devotion is found in rituals or in our actions towards one another, especially during the festival season.'
 image: 'https://firebasestorage.googleapis.com/v0/b/priyankasinh-test.firebasestorage.app/o/god-fearing-or-god-loving.webp?alt=media'
 imageHint: 'praying hands sunset'

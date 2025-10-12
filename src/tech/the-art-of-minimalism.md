@@ -2,8 +2,8 @@
 title: 'The Art of Minimalism in Web Design'
 date: '2024-07-28'
 excerpt: 'Exploring how less can be more in the digital space, inspired by pioneers like Paul Graham.'
-image: 'https://picsum.photos/seed/post1/1200/800'
-imageHint: 'abstract technology'
+image: 'https://images.unsplash.com/photo-1512486130939-2c4f79935e4f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxtaW5pbWFsaXNtfGVufDB8fHx8MTcxOTMwNjA4NHww&ixlib=rb-4.0.3&q=80&w=1080'
+imageHint: 'minimalist desk'
 ---
 
 In an era of digital noise, minimalism isn't just an aesthetic; it's a philosophy. It champions clarity, focus, and purpose. When applied to web design, it transforms user experience from a chaotic journey into a serene, intuitive path. This approach, famously embodied by sites like Paul Graham's, strips away the non-essential to elevate the content itself.

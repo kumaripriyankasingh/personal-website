@@ -2,8 +2,8 @@
 title: 'Why Next.js is My Go-To Framework'
 date: '2024-07-21'
 excerpt: 'A deep dive into the features that make Next.js a powerful tool for modern web development.'
-image: 'https://picsum.photos/seed/post2/1200/800'
-imageHint: 'minimalist architecture'
+image: 'https://images.unsplash.com/photo-1633356122544-f134324a6cee?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxuZXh0anN8ZW58MHx8fHwxNzE5MzA1ODg4fDA&ixlib=rb-4.0.3&q=80&w=1080'
+imageHint: 'Next.js logo'
 ---
 
 For any developer serious about building fast, scalable, and SEO-friendly web applications, Next.js has become an indispensable tool. It's more than just a React framework; it's a comprehensive ecosystem that solves many of the common challenges in web development right out of the box.

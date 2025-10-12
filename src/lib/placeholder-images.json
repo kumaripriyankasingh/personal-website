@@ -5,24 +5,6 @@
       "description": "A portrait of the author.",
       "imageUrl": "https://firebasestorage.googleapis.com/v0/b/priyankasinh-test.firebasestorage.app/o/me.jpg?alt=media",
       "imageHint": "man portrait"
-    },
-    {
-      "id": "blog-post-1",
-      "description": "Abstract image for first blog post.",
-      "imageUrl": "https://images.unsplash.com/photo-1618005198919-d3d4b5a92ead?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxhYnN0cmFjdCUyMHRlY2hub2xvZ3l8ZW58MHx8fHwxNzU5MTA3NDA4fDA&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "abstract technology"
-    },
-    {
-      "id": "blog-post-2",
-      "description": "Abstract image for second blog post.",
-      "imageUrl": "https://images.unsplash.com/photo-1602128110234-2d11c0aaadfe?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxtaW5pbWFsaXN0JTIwYXJjaGl0ZWN0dXJlfGVufDB8fHx8MTc1OTA2MTc1M3ww&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "minimalist architecture"
-    },
-    {
-      "id": "blog-post-3",
-      "description": "Abstract image for third blog post.",
-      "imageUrl": "https://images.unsplash.com/photo-1626443314808-78815aa40621?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxuYXR1cmUlMjBwYXRofGVufDB8fHx8MTc1OTA4MDYzN3ww&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "nature path"
     }
   ]
 }
