@@ -2,7 +2,7 @@
 title: 'A Day of Loss and Clarity'
 date: '2025-10-22'
 excerpt: 'A personal reflection on the passing of a loved one, exploring the profound clarity that death brings about our own importance and the true meaning of our actions.'
-image: 'https://picsum.photos/seed/loss-clarity/1200/630'
+image: 'https://firebasestorage.googleapis.com/v0/b/priyankasinh-test.firebasestorage.app/o/a-day-of-loss-and-clarity.png?alt=media'
 imageHint: 'reflection solitude'
 ---
 
