@@ -8,17 +8,17 @@ imageHint: 'reflection solitude'
 
 ### **A Day of Loss and Clarity**
 
-Today, 22nd Oct, 2025, my _nana_ (my mom's father) died.
+Today, 22nd Oct, 2025, my _Nana Ji_ (my mom's father) died.
 
 By normal standards, I should have taken the day off work to mourn. But instead, I was actually productive. I'm ending my day by writing this blog post, mostly to make sure I don't forget this day and what it has made me think about.
 
-When my sister told me the news this morning while I was on my way to the office, I became sad and cried a little. I was sad because I won't get to see a kind person anymore who loved me unconditionally. And trust me, unconditional love is rare.
+My sister called me up to share this news this morning as she got it first. I was on my way to the office. I became sad and cried a little. I was sad because I won't get to see a kind person anymore who loved me unconditionally. And trust me, unconditional love is rare.
 
 But at the same time, I also felt relieved. He had been very sick for a long time and was bed-ridden.
 
 He needed help 24/7, and even doing basic things was a painful struggle for him. Although you always want to have your loved ones around, sometimes it's better to let them go. His death was a release from his pain.
 
-I found out this evening that his body was burnt within just a few hours. All the relatives who came for the last rites have already gone back to their own homes. Everything seems to be back to normal so quickly. As soon as he died, people were in a hurry to burn the body and get the last rites done.
+I found out this evening that his body was burnt within justthe span of a few hours. There was such urgency to complete the final rites, a hurried compulsion to rush him towards the final flame.
 
 Now, that’s hard to digest. But it also teaches you something very deep: **we are nothing.**
 
