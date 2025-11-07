@@ -66,12 +66,12 @@ export default function TechPostPage({ params }: Props) {
         </header>
 
         {post.image && (
-          <div className="mb-8 rounded-lg overflow-hidden shadow-lg aspect-video relative">
+          <div className="mb-8 rounded-lg overflow-hidden shadow-lg relative" style={{aspectRatio: '16 / 9'}}>
             <Image
               src={post.image}
               alt={post.title}
               fill
-              className="object-cover"
+              className="object-contain"
               data-ai-hint={post.imageHint}
               priority
             />

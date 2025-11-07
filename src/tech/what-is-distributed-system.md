@@ -2,7 +2,7 @@
 title: 'What is a distributed system?'
 date: '2025-11-07'
 excerpt: 'A foundational look at distributed systems, covering their key advantages like scalability and fault tolerance, the inherent challenges of complexity and security, and the core concepts that make them work.'
-image: 'https://picsum.photos/seed/dist-sys/600/400'
+image: 'https://firebasestorage.googleapis.com/v0/b/priyankasinh-test.firebasestorage.app/o/what-is-distributed-system.png?alt=media'
 imageHint: 'distributed network'
 ---
 # What is a Distributed System?
