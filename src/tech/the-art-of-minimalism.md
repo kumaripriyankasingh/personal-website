@@ -1,6 +1,6 @@
 ---
 title: 'The Art of Minimalism in Web Design'
-date: '2024-07-28'
+date: '2025-11-02'
 excerpt: 'Exploring how less can be more in the digital space, inspired by pioneers like Paul Graham.'
 image: 'https://images.unsplash.com/photo-1512486130939-2c4f79935e4f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxtaW5pbWFsaXNtfGVufDB8fHx8MTcxOTMwNjA4NHww&ixlib=rb-4.0.3&q=80&w=1080'
 imageHint: 'minimalist desk'

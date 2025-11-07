@@ -1,6 +1,6 @@
 ---
 title: 'The Quiet Integration of AI in Our Daily Tools'
-date: '2024-07-15'
+date: '2025-10-16'
 excerpt: 'From code completion to content generation, AI is becoming the silent partner in our creative process.'
 image: 'https://images.unsplash.com/photo-1534723328310-e82dad3ee43f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxhcnRpZmljaWFsJTIwaW50ZWxsaWdlbmNlJTIwcm9ib3R8ZW58MHx8fHwxNzE5MzA2MTQxfDA&ixlib=rb-4.0.3&q=80&w=1080'
 imageHint: 'AI robot'
