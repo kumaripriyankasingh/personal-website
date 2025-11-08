@@ -1,3 +1,4 @@
+
 'use server';
 
 import { z } from 'zod';
@@ -84,4 +85,27 @@ export async function handleContactForm(data: unknown) {
     console.error('Error sending email:', error);
     return { success: false, message: 'There was an error sending your message. Please try again later.' };
   }
+}
+
+export async function handleNewsletterSubscription(data: unknown) {
+  const schema = z.object({
+    email: z.string().email({ message: 'Please enter a valid email address.' }),
+  });
+
+  const parsed = schema.safeParse(data);
+
+  if (!parsed.success) {
+    return { success: false, message: parsed.error.errors[0].message };
+  }
+
+  const { email } = parsed.data;
+
+  // In a real application, you would save this email to a database (e.g., Firestore)
+  // or a newsletter service (e.g., Mailchimp, ConvertKit).
+  console.log(`New newsletter subscription: ${email}`);
+  
+  // Simulate a delay to make it feel more real
+  await new Promise(resolve => setTimeout(resolve, 1000));
+  
+  return { success: true, message: 'Thanks for subscribing! You\'re on the list.' };
 }

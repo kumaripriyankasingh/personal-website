@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Github, Linkedin, Twitter } from 'lucide-react';
+import { NewsletterForm } from '@/components/NewsletterForm';
 
 export default function Home() {
   const aboutImage = PlaceHolderImages.find(p => p.id === 'about-portrait');
@@ -100,6 +101,19 @@ export default function Home() {
             </Button>
           </div>
         </div>
+
+        <Separator />
+
+        <div className="text-center">
+            <h2 className="text-3xl font-bold tracking-tight text-primary font-headline mb-4">
+              Stay Connected
+            </h2>
+            <p className="text-muted-foreground mb-8 max-w-md mx-auto">
+              Subscribe to get notified about new articles, projects, and musings. No spam, I promise.
+            </p>
+            <NewsletterForm />
+        </div>
+
       </div>
     </div>
   );
