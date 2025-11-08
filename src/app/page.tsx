@@ -109,7 +109,7 @@ export default function Home() {
               Subscribe to my newsletter
             </h2>
             <p className="text-muted-foreground mb-8 max-w-md mx-auto">
-              Subscribe to get notified about new articles, projects, and musings. No spam, I promise.
+              Subscribe to receive new updates. No spam, I promise.
             </p>
             <NewsletterForm />
         </div>

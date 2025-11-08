@@ -72,7 +72,7 @@ export function ContactForm() {
             <FormItem>
               <FormLabel>Email</FormLabel>
               <FormControl>
-                <Input type="email" placeholder="your@email.com" {...field} />
+                <Input type="email" placeholder="Email Address" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
